@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlashCards — Active Recall Studio</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="app-layout">
+        <!-- REDESIGNED SIDEBAR NAVIGATION -->
+        <aside class="sidebar">
+            <div class="sidebar-top">
+                <div class="brand">
+                    <div class="brand-logo">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                        </svg>
+                    </div>
+                    <div class="brand-text">
+                        <h1>FlashCards</h1>
+                        <span>Active Recall Studio</span>
+                    </div>
+                </div>
+
+                <p class="nav-section-label">WORKSPACE</p>
+                <nav class="nav-tabs">
+                    <button id="tab-study" class="nav-btn active">
+                        <span class="nav-left">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                                <line x1="8" y1="21" x2="16" y2="21"></line>
+                                <line x1="12" y1="17" x2="12" y2="21"></line>
+                            </svg>
+                            Study Session
+                        </span>
+                        <span id="nav-badge-due" class="nav-pill">5</span>
+                    </button>
+
+                    <button id="tab-add" class="nav-btn">
+                        <span class="nav-left">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="8" x2="12" y2="16"></line>
+                                <line x1="8" y1="12" x2="16" y2="12"></line>
+                            </svg>
+                            Add New Card
+                        </span>
+                    </button>
+
+                    <button id="tab-view" class="nav-btn">
+                        <span class="nav-left">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="3" width="7" height="7"></rect>
+                                <rect x="14" y="3" width="7" height="7"></rect>
+                                <rect x="14" y="14" width="7" height="7"></rect>
+                                <rect x="3" y="14" width="7" height="7"></rect>
+                            </svg>
+                            All Cards
+                        </span>
+                        <span id="nav-badge-total" class="nav-pill muted">5</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Sidebar Deck Progress & Reset Footer -->
+            <div class="sidebar-bottom">
+                <div class="deck-summary-card">
+                    <div class="summary-header">
+                        <span>Deck Mastery</span>
+                        <strong id="sidebar-percent">0%</strong>
+                    </div>
+                    <div class="mini-progress-bg">
+                        <div id="sidebar-progress-fill" class="mini-progress-fill"></div>
+                    </div>
+                    <div class="summary-breakdown">
+                        <div class="breakdown-item">
+                            <span class="dot dot-amber"></span>
+                            <span>Learning</span>
+                            <strong id="count-lvl1">0</strong>
+                        </div>
+                        <div class="breakdown-item">
+                            <span class="dot dot-blue"></span>
+                            <span>Practicing</span>
+                            <strong id="count-lvl2">0</strong>
+                        </div>
+                        <div class="breakdown-item">
+                            <span class="dot dot-green"></span>
+                            <span>Mastered</span>
+                            <strong id="count-lvl3">0</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="sidebar-reset-btn" class="sidebar-reset-btn">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="1 4 1 10 7 10"></polyline>
+                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                    </svg>
+                    Reset Deck Progress
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN WORKSPACE -->
+        <main class="main-content">
+            <div class="container">
+
+                <!-- SECTION 1: STUDY SESSION MODE -->
+                <section id="study-section" class="tab-content active">
+                    <div class="section-header">
+                        <h2>Study Session</h2>
+                        <p class="subtitle">Flip the card to test your recall, then rate your confidence.</p>
+                    </div>
+
+                    <!-- Mastery Progress Tracker -->
+                    <div class="progress-container">
+                        <div class="progress-labels">
+                            <span id="card-counter">Card 1 of 5</span>
+                            <span id="mastery-score">Mastered: 0%</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div id="progress-fill" class="progress-fill"></div>
+                        </div>
+                    </div>
+
+                    <!-- 3D Interactive Flashcard Container -->
+                    <div class="card-wrapper">
+                        <div id="flashcard" class="flashcard">
+                            <!-- Front Side (Question) -->
+                            <div class="card-face card-front">
+                                <span class="badge level-1" id="card-level-badge">Level 1</span>
+                                <p class="card-label">QUESTION</p>
+                                <h2 id="card-question-text">Loading question...</h2>
+                                <p class="hint" id="card-hint">Click card or press Spacebar to flip</p>
+                            </div>
+                            <!-- Back Side (Answer) -->
+                            <div class="card-face card-back">
+                                <p class="card-label">ANSWER</p>
+                                <h2 id="card-answer-text">Loading answer...</h2>
+                                <p class="hint">Click to flip back</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Response Action Buttons (Active Study State) -->
+                    <div id="study-controls" class="action-buttons">
+                        <button id="btn-wrong" class="btn btn-wrong">❌ Need Practice (Level 1)</button>
+                        <button id="btn-correct" class="btn btn-correct">✅ Got It Right! (+1 Level)</button>
+                    </div>
+
+                    <!-- Reset Action Button (Shown when all cards are mastered) -->
+                    <div id="reset-controls" class="reset-container hidden">
+                        <button id="btn-reset-deck" class="btn btn-reset">🔄 Reset All Cards & Study Again</button>
+                    </div>
+                </section>
+
+                <!-- SECTION 2: ADD CARD FORM MODE -->
+                <section id="add-section" class="tab-content">
+                    <div class="section-header">
+                        <h2>Add New Flashcard</h2>
+                        <p class="subtitle">Create a custom card and add it straight to your study queue.</p>
+                    </div>
+
+                    <form id="add-card-form" class="card-form">
+                        <fieldset>
+                            <legend>Flashcard Details</legend>
+
+                            <div class="form-group">
+                                <label for="new-question">Question / Prompt</label>
+                                <textarea id="new-question" rows="3" placeholder="e.g., What is the powerhouse of the cell?" required></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="new-answer">Answer / Explanation</label>
+                                <textarea id="new-answer" rows="3" placeholder="e.g., Mitochondria — generates most of the cell's ATP." required></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="initial-level">Starting Mastery Level</label>
+                                <select id="initial-level">
+                                    <option value="1">Level 1 — Learning (Review Immediately)</option>
+                                    <option value="2">Level 2 — Practicing (One Step from Mastery)</option>
+                                    <option value="3">Level 3 — Mastered (Mark Complete)</option>
+                                </select>
+                            </div>
+
+                            <button type="submit" class="btn btn-submit">💾 Save to Deck</button>
+                            <p id="form-feedback" class="form-feedback hidden">✅ Card added to your deck!</p>
+                        </fieldset>
+                    </form>
+                </section>
+
+                <!-- SECTION 3: VIEW ALL CARDS LIST -->
+                <section id="view-section" class="tab-content">
+                    <div class="section-header flex-between">
+                        <div>
+                            <h2>All Saved Deck Cards</h2>
+                            <p class="subtitle">Review your entire deck or delete individual cards.</p>
+                        </div>
+                        <button id="btn-reset-view" class="btn btn-outline-reset">🔄 Reset All Progress</button>
+                    </div>
+
+                    <div id="cards-grid" class="cards-grid">
+                        <!-- Dynamically generated via JS -->
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
