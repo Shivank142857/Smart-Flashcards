@@ -169,14 +169,16 @@ document.addEventListener('keydown', (e) => {
 });
 
 // Study Rating Buttons
+// Study Rating Buttons
 document.getElementById('btn-correct').addEventListener('click', () => {
     if (activeCards.length === 0) return;
 
     const currentCard = activeCards[currentIndex];
     currentCard.level = Math.min(3, currentCard.level + 1);
+    const wasMastered = currentCard.level >= 3;
 
     saveCards();
-    nextCard();
+    nextCard(wasMastered);
 });
 
 document.getElementById('btn-wrong').addEventListener('click', () => {
@@ -186,19 +188,26 @@ document.getElementById('btn-wrong').addEventListener('click', () => {
     currentCard.level = 1;
 
     saveCards();
-    nextCard();
+    nextCard(false);
 });
 
-function nextCard() {
+function nextCard(cardRemoved = false) {
     activeCards = cards.filter(c => c.level < 3);
-    if (currentIndex >= activeCards.length) {
+
+    if (activeCards.length === 0) {
+        currentIndex = 0;
+    } else if (!cardRemoved) {
+        // Move to the next card in the queue, wrapping around at the end
+        currentIndex = (currentIndex + 1) % activeCards.length;
+    } else if (currentIndex >= activeCards.length) {
+        // If the last card in the list was mastered, wrap back to the first
         currentIndex = 0;
     }
+
     updateProgress();
     renderCurrentCard();
     renderAllCardsList();
 }
-
 // Form Submission (Add Card)
 document.getElementById('add-card-form').addEventListener('submit', (e) => {
     e.preventDefault();
