@@ -480,10 +480,6 @@ if (shuffleBtn) {
     });
 }
 
-// Run Application (auto-shuffle once when starting a new session before any cards are viewed)
-shuffleCards();
-initSession();
-
 // =========================================
 // LIGHT / DARK THEME TOGGLE
 // =========================================
@@ -512,3 +508,7 @@ if (themeToggleBtn) {
         applyTheme(nextTheme);
     });
 }
+
+// Run Application (auto-shuffle once when starting a new session before any cards are viewed)
+shuffleCards();
+initSession();
