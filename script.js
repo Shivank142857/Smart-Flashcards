@@ -1,5 +1,6 @@
 const STORAGE_KEY = 'flashcards_subjects_v3';
 const STREAK_KEY = 'flashcards_streak_v1';
+const THEME_KEY = 'flashcards_theme_v1';
 
 const defaultSubjects = [
     {
@@ -26,7 +27,6 @@ const defaultSubjects = [
 
 // App State
 let subjects = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(defaultSubjects);
-// Backfill default accent colors for any previously saved subjects
 subjects.forEach((s, idx) => {
     if (!s.color) {
         const palette = ['blue', 'emerald', 'amber', 'purple', 'rose'];
@@ -39,13 +39,17 @@ let currentView = 'dashboard'; // 'dashboard' | 'study' | 'add' | 'view'
 let activeCards = [];
 let currentIndex = 0;
 
-// Subject Creation, Search/Filter & Inline Edit State
+// UI & Interaction State
 let selectedNewColor = 'blue';
 let searchQuery = '';
 let levelFilter = 'all';
 let editingCardIndex = null;
+let isAdvancing = false;
+let lastGradeSnapshot = null;
 
-// Session Timer State
+// Timer State (Stopwatch & 25m Pomodoro)
+const POMODORO_DURATION = 25 * 60;
+let timerMode = 'stopwatch'; // 'stopwatch' | 'pomodoro'
 let timerSeconds = 0;
 let timerInterval = null;
 
@@ -73,8 +77,13 @@ function shuffleCards(subject = getCurrentSubject()) {
     }
 }
 
+function isMobileViewport() {
+    return window.innerWidth <= 820;
+}
+
 // DOM References
 const appLayoutEl = document.getElementById('app-layout');
+const mobileBackdropEl = document.getElementById('mobile-backdrop');
 const toggleSidebarBtn = document.getElementById('btn-toggle-sidebar');
 const focusModeLabelEl = document.getElementById('focus-mode-label');
 
@@ -106,35 +115,90 @@ const studyControlsEl = document.getElementById('study-controls');
 const resetControlsEl = document.getElementById('reset-controls');
 const btnWrongEl = document.getElementById('btn-wrong');
 const btnCorrectEl = document.getElementById('btn-correct');
+const btnUndoEl = document.getElementById('btn-undo-grade');
 
 // =========================================
-// COLLAPSIBLE SIDEBAR (FOCUS MODE)
+// DARK MODE TOGGLE (PERSISTED)
 // =========================================
-toggleSidebarBtn.addEventListener('click', () => {
-    const isCollapsed = appLayoutEl.classList.toggle('sidebar-collapsed');
-    toggleSidebarBtn.setAttribute('aria-expanded', String(!isCollapsed));
-    focusModeLabelEl.textContent = isCollapsed ? 'Show Sidebar' : 'Focus Mode';
+const themeToggleBtn = document.getElementById('btn-theme-toggle');
+const themeIconEl = document.getElementById('theme-icon');
+const themeLabelEl = document.getElementById('theme-label');
+
+function applyTheme(theme) {
+    const isDark = theme === 'dark';
+    document.body.classList.toggle('dark-mode', isDark);
+    themeToggleBtn.setAttribute('aria-pressed', String(isDark));
+    themeIconEl.textContent = isDark ? '☀️' : '🌙';
+    themeLabelEl.textContent = isDark ? 'Light' : 'Dark';
+    localStorage.setItem(THEME_KEY, theme);
+}
+
+themeToggleBtn.addEventListener('click', () => {
+    const nextTheme = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
+    applyTheme(nextTheme);
 });
+
+applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+
+// =========================================
+// SIDEBAR FOCUS MODE (DESKTOP) & SLIDE-OVER DRAWER (MOBILE)
+// =========================================
+function closeMobileDrawer() {
+    appLayoutEl.classList.remove('mobile-drawer-open');
+    mobileBackdropEl.classList.add('hidden');
+    if (isMobileViewport()) {
+        toggleSidebarBtn.setAttribute('aria-expanded', 'false');
+    }
+}
+
+function openMobileDrawer() {
+    appLayoutEl.classList.add('mobile-drawer-open');
+    mobileBackdropEl.classList.remove('hidden');
+    toggleSidebarBtn.setAttribute('aria-expanded', 'true');
+}
+
+toggleSidebarBtn.addEventListener('click', () => {
+    if (isMobileViewport()) {
+        if (appLayoutEl.classList.contains('mobile-drawer-open')) closeMobileDrawer();
+        else openMobileDrawer();
+    } else {
+        const isCollapsed = appLayoutEl.classList.toggle('sidebar-collapsed');
+        toggleSidebarBtn.setAttribute('aria-expanded', String(!isCollapsed));
+        focusModeLabelEl.textContent = isCollapsed ? 'Show Sidebar' : 'Focus Mode';
+    }
+});
+
+mobileBackdropEl.addEventListener('click', closeMobileDrawer);
+document.getElementById('btn-close-mobile-drawer').addEventListener('click', closeMobileDrawer);
+
+window.addEventListener('resize', () => {
+    if (!isMobileViewport()) {
+        mobileBackdropEl.classList.add('hidden');
+        appLayoutEl.classList.remove('mobile-drawer-open');
+        focusModeLabelEl.textContent = appLayoutEl.classList.contains('sidebar-collapsed') ? 'Show Sidebar' : 'Focus Mode';
+    } else {
+        focusModeLabelEl.textContent = 'Menu';
+    }
+});
+
+if (isMobileViewport()) {
+    focusModeLabelEl.textContent = 'Menu';
+    toggleSidebarBtn.setAttribute('aria-expanded', 'false');
+}
 
 // =========================================
 // DAILY STUDY STREAK (LOCALSTORAGE)
 // =========================================
-function getTodayKey() {
+function getDateKey(offsetDays = 0) {
     const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-function getYesterdayKey() {
-    const d = new Date();
-    d.setDate(d.getDate() - 1);
+    d.setDate(d.getDate() + offsetDays);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 function loadStreak() {
     const saved = JSON.parse(localStorage.getItem(STREAK_KEY)) || { count: 0, lastDate: null };
-    const today = getTodayKey();
-    const yesterday = getYesterdayKey();
-
+    const today = getDateKey(0);
+    const yesterday = getDateKey(-1);
     if (saved.lastDate && saved.lastDate !== today && saved.lastDate !== yesterday) {
         saved.count = 0;
     }
@@ -142,15 +206,14 @@ function loadStreak() {
 }
 
 function renderStreak() {
-    const streak = loadStreak();
-    document.getElementById('streak-count').textContent = streak.count;
+    document.getElementById('streak-count').textContent = loadStreak().count;
 }
 
 function recordStudyActivity() {
     const streak = loadStreak();
-    const today = getTodayKey();
+    const today = getDateKey(0);
     if (streak.lastDate !== today) {
-        streak.count = streak.lastDate === getYesterdayKey() ? streak.count + 1 : 1;
+        streak.count = streak.lastDate === getDateKey(-1) ? streak.count + 1 : 1;
         streak.lastDate = today;
         localStorage.setItem(STREAK_KEY, JSON.stringify(streak));
         renderStreak();
@@ -158,24 +221,16 @@ function recordStudyActivity() {
 }
 
 // =========================================
-// SESSION TIMER (AUTO-START IN STUDY MODE)
+// STOPWATCH & 25m POMODORO TIMER
 // =========================================
 const timerDisplayEl = document.getElementById('timer-display');
 const timerToggleBtn = document.getElementById('btn-timer-toggle');
+const timerModeBtn = document.getElementById('btn-timer-mode');
 
 function updateTimerDisplay() {
     const mins = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
     const secs = String(timerSeconds % 60).padStart(2, '0');
     timerDisplayEl.textContent = `${mins}:${secs}`;
-}
-
-function startTimer() {
-    if (timerInterval) return;
-    timerInterval = setInterval(() => {
-        timerSeconds++;
-        updateTimerDisplay();
-    }, 1000);
-    timerToggleBtn.textContent = '⏸';
 }
 
 function pauseTimer() {
@@ -185,6 +240,38 @@ function pauseTimer() {
     timerToggleBtn.textContent = '▶';
 }
 
+function startTimer() {
+    if (timerInterval) return;
+    if (timerMode === 'pomodoro' && timerSeconds <= 0) {
+        timerSeconds = POMODORO_DURATION;
+    }
+    timerInterval = setInterval(() => {
+        if (timerMode === 'stopwatch') {
+            timerSeconds++;
+            updateTimerDisplay();
+        } else {
+            timerSeconds--;
+            updateTimerDisplay();
+            if (timerSeconds <= 0) {
+                pauseTimer();
+                timerSeconds = POMODORO_DURATION;
+                updateTimerDisplay();
+                showCustomToast('🍅', 'Pomodoro Complete!', '25 minutes done! Take a 5-minute break to let memory consolidate.', 'toast-mastered');
+            }
+        }
+    }, 1000);
+    timerToggleBtn.textContent = '⏸';
+}
+
+timerModeBtn.addEventListener('click', () => {
+    pauseTimer();
+    timerMode = timerMode === 'stopwatch' ? 'pomodoro' : 'stopwatch';
+    timerSeconds = timerMode === 'pomodoro' ? POMODORO_DURATION : 0;
+    timerModeBtn.textContent = timerMode === 'pomodoro' ? '🍅 25m Pomo' : '⏱️ Stopwatch';
+    timerModeBtn.classList.toggle('pomodoro-active', timerMode === 'pomodoro');
+    updateTimerDisplay();
+});
+
 timerToggleBtn.addEventListener('click', () => {
     if (timerInterval) pauseTimer();
     else startTimer();
@@ -192,18 +279,53 @@ timerToggleBtn.addEventListener('click', () => {
 
 document.getElementById('btn-timer-reset').addEventListener('click', () => {
     pauseTimer();
-    timerSeconds = 0;
+    timerSeconds = timerMode === 'pomodoro' ? POMODORO_DURATION : 0;
     updateTimerDisplay();
+});
+
+// =========================================
+// TEXT-TO-SPEECH (WEB SPEECH API)
+// =========================================
+function stopSpeech() {
+    if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+    }
+}
+
+function speakText(text) {
+    if (!('speechSynthesis' in window)) {
+        showCustomToast('🔇', 'Speech Unavailable', 'Your browser does not support Text-to-Speech.', 'toast-encourage');
+        return;
+    }
+    stopSpeech();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 1;
+    window.speechSynthesis.speak(utterance);
+}
+
+document.getElementById('btn-speak-front').addEventListener('click', (e) => {
+    e.stopPropagation();
+    speakText(qTextEl.textContent);
+});
+
+document.getElementById('btn-speak-back').addEventListener('click', (e) => {
+    e.stopPropagation();
+    speakText(aTextEl.textContent);
 });
 
 // =========================================
 // NAVIGATION & VIEW SWITCHING
 // =========================================
 function navigateTo(view, subjectId = currentSubjectId, shouldShuffle = false) {
+    stopSpeech();
     const subjectChanged = subjectId && subjectId !== currentSubjectId;
     if (subjectId) currentSubjectId = subjectId;
     currentView = view;
     editingCardIndex = null;
+    if (subjectChanged) {
+        lastGradeSnapshot = null;
+        btnUndoEl.classList.add('hidden');
+    }
 
     document.querySelectorAll('.tab-content').forEach(sec => sec.classList.remove('active'));
     document.getElementById(`${view}-section`).classList.add('active');
@@ -222,6 +344,10 @@ function navigateTo(view, subjectId = currentSubjectId, shouldShuffle = false) {
 
     if (view === 'study') {
         startTimer();
+    }
+
+    if (isMobileViewport()) {
+        closeMobileDrawer();
     }
 
     refreshUI();
@@ -333,6 +459,91 @@ function renderDashboard() {
 }
 
 // =========================================
+// JSON EXPORT & IMPORT (BLOB + FILEREADER)
+// =========================================
+const importFileInput = document.getElementById('import-file-input');
+
+function downloadJson(data, filename) {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+}
+
+document.getElementById('btn-export-all').addEventListener('click', () => {
+    downloadJson({ version: 3, exportedAt: new Date().toISOString(), subjects }, 'flashcards-backup.json');
+    showCustomToast('⬇️', 'Decks Exported', 'Saved flashcards-backup.json to your device.', 'toast-success');
+});
+
+document.getElementById('btn-export-subject').addEventListener('click', () => {
+    const subject = getCurrentSubject();
+    if (!subject) return;
+    const slug = subject.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    downloadJson({ version: 3, exportedAt: new Date().toISOString(), subjects: [subject] }, `flashcards-${slug}.json`);
+    showCustomToast('⬇️', 'Subject Exported', `Exported "${subject.name}" as JSON.`, 'toast-success');
+});
+
+document.getElementById('btn-import-json').addEventListener('click', () => importFileInput.click());
+document.getElementById('btn-import-subject').addEventListener('click', () => importFileInput.click());
+
+importFileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+        try {
+            const parsed = JSON.parse(event.target.result);
+            let incoming = [];
+
+            if (Array.isArray(parsed.subjects)) {
+                incoming = parsed.subjects;
+            } else if (Array.isArray(parsed)) {
+                incoming = parsed;
+            } else if (parsed && parsed.name && Array.isArray(parsed.cards)) {
+                incoming = [parsed];
+            }
+
+            const validSubjects = incoming.filter(s => s && typeof s.name === 'string' && Array.isArray(s.cards));
+            if (validSubjects.length === 0) throw new Error('Invalid format');
+
+            let importedCards = 0;
+            validSubjects.forEach((sub, idx) => {
+                const cleanCards = sub.cards
+                    .filter(c => c && c.question && c.answer)
+                    .map(c => ({
+                        question: String(c.question).trim(),
+                        answer: String(c.answer).trim(),
+                        level: Math.min(3, Math.max(1, parseInt(c.level, 10) || 1))
+                    }));
+
+                importedCards += cleanCards.length;
+                subjects.push({
+                    id: `sub-${Date.now()}-${idx}`,
+                    name: sub.name.trim().slice(0, 28),
+                    color: ['blue', 'emerald', 'amber', 'purple', 'rose'].includes(sub.color) ? sub.color : 'blue',
+                    cards: cleanCards
+                });
+            });
+
+            currentSubjectId = subjects[subjects.length - 1].id;
+            refreshUI();
+            showCustomToast('⬆️', 'Import Successful!', `Added ${validSubjects.length} subject(s) and ${importedCards} card(s).`, 'toast-success');
+        } catch {
+            showCustomToast('⚠️', 'Import Failed', 'Please choose a valid FlashCards .json export file.', 'toast-encourage');
+        } finally {
+            importFileInput.value = '';
+        }
+    };
+    reader.readAsText(file);
+});
+
+// =========================================
 // SIDEBAR RENDERING & COLOR-CODED SUBJECTS
 // =========================================
 function renderSidebar() {
@@ -401,6 +612,8 @@ window.openSubjectView = function(subjectId, view) {
 window.deleteSubject = function(subjectId, event) {
     event.stopPropagation();
     if (subjects.length <= 1) return;
+    const target = subjects.find(s => s.id === subjectId);
+    if (!target || !confirm(`Delete "${target.name}" and all its cards?`)) return;
     subjects = subjects.filter(s => s.id !== subjectId);
     if (currentSubjectId === subjectId) {
         currentSubjectId = subjects[0].id;
@@ -425,14 +638,15 @@ document.querySelectorAll('.color-swatch').forEach(btn => {
 });
 
 window.openNewSubjectInput = function() {
-    if (appLayoutEl.classList.contains('sidebar-collapsed')) {
+    if (isMobileViewport()) {
+        openMobileDrawer();
+    } else if (appLayoutEl.classList.contains('sidebar-collapsed')) {
         appLayoutEl.classList.remove('sidebar-collapsed');
         toggleSidebarBtn.setAttribute('aria-expanded', 'true');
         focusModeLabelEl.textContent = 'Focus Mode';
     }
     newSubjectForm.classList.remove('hidden');
     newSubjectInput.focus();
-    newSubjectInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
 };
 
 document.getElementById('btn-add-subject').addEventListener('click', openNewSubjectInput);
@@ -458,14 +672,22 @@ newSubjectForm.addEventListener('submit', (e) => {
     document.getElementById('new-question').focus();
 });
 
-// Dashboard Quick Actions & Topbar Navigation
+// Dashboard, Topbar & Keyboard-Accessible Brand Home
 function getBestSubjectToStudy() {
     const withDue = subjects.find(s => s.cards.some(c => c.level < 3));
     return (withDue || subjects[0])?.id;
 }
 
+const brandHomeEl = document.getElementById('brand-home');
+brandHomeEl.addEventListener('click', () => navigateTo('dashboard'));
+brandHomeEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.code === 'Space') {
+        e.preventDefault();
+        navigateTo('dashboard');
+    }
+});
+
 navDashboardBtn.addEventListener('click', () => navigateTo('dashboard'));
-document.getElementById('brand-home').addEventListener('click', () => navigateTo('dashboard'));
 document.getElementById('btn-back-dashboard').addEventListener('click', () => navigateTo('dashboard'));
 
 document.getElementById('btn-hero-study').addEventListener('click', () => navigateTo('study', getBestSubjectToStudy(), true));
@@ -478,7 +700,7 @@ document.getElementById('tab-add').addEventListener('click', () => navigateTo('a
 document.getElementById('tab-view').addEventListener('click', () => navigateTo('view', currentSubjectId, false));
 
 // =========================================
-// STUDY SESSION, FULL KEYBOARD WORKFLOW & GRADING
+// STUDY SESSION, ANSWER-FLASH FIX, UNDO & KEYBOARD CONTROLS
 // =========================================
 function renderCurrentCard() {
     const subject = getCurrentSubject();
@@ -521,7 +743,13 @@ function renderCurrentCard() {
     counterEl.textContent = `Card ${currentIndex + 1} of ${activeCards.length}`;
 }
 
-function resetProgress(resetAllSubjects = false) {
+function resetProgress(resetAllSubjects = false, askConfirm = false) {
+    if (askConfirm) {
+        const subject = getCurrentSubject();
+        const scopeLabel = resetAllSubjects ? 'ALL subjects' : `"${subject?.name}"`;
+        if (!confirm(`Reset mastery progress for ${scopeLabel} back to Level 1?`)) return;
+    }
+
     if (resetAllSubjects) {
         subjects.forEach(s => {
             s.cards.forEach(c => { c.level = 1; });
@@ -533,16 +761,21 @@ function resetProgress(resetAllSubjects = false) {
         subject.cards.forEach(c => { c.level = 1; });
         shuffleCards(subject);
     }
+
+    lastGradeSnapshot = null;
+    btnUndoEl.classList.add('hidden');
     currentIndex = 0;
     refreshUI();
 }
 
-document.getElementById('btn-reset-deck').addEventListener('click', () => resetProgress(false));
-document.getElementById('btn-reset-view').addEventListener('click', () => resetProgress(false));
-document.getElementById('sidebar-reset-btn').addEventListener('click', () => resetProgress(currentView === 'dashboard'));
+document.getElementById('btn-reset-deck').addEventListener('click', () => resetProgress(false, false));
+document.getElementById('sidebar-reset-btn').addEventListener('click', () => resetProgress(currentView === 'dashboard', true));
 
-// 3D Flip + Full Keyboard Study Controls (Space, 1/Left, 2/Right)
-flashcardEl.addEventListener('click', () => flashcardEl.classList.toggle('flipped'));
+// 3D Flip + Full Keyboard Study Workflow (Space, 1/Left, 2/Right, Ctrl+Z)
+flashcardEl.addEventListener('click', () => {
+    if (isAdvancing) return;
+    flashcardEl.classList.toggle('flipped');
+});
 
 function pulseButton(btn) {
     btn.classList.add('key-pressed');
@@ -553,9 +786,15 @@ document.addEventListener('keydown', (e) => {
     const isTyping = ['TEXTAREA', 'INPUT', 'SELECT'].includes(document.activeElement.tagName);
     if (isTyping || currentView !== 'study') return;
 
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && lastGradeSnapshot) {
+        e.preventDefault();
+        handleUndo();
+        return;
+    }
+
     if (e.code === 'Space') {
         e.preventDefault();
-        flashcardEl.classList.toggle('flipped');
+        if (!isAdvancing) flashcardEl.classList.toggle('flipped');
     } else if ((e.key === '1' || e.code === 'ArrowLeft') && activeCards.length > 0) {
         e.preventDefault();
         pulseButton(btnWrongEl);
@@ -585,23 +824,22 @@ const toastPools = {
     ]
 };
 
-function showFeedbackToast(type) {
+function showCustomToast(icon, title, msg, styleClass = 'toast-success') {
     const toast = document.getElementById('feedback-toast');
+    document.getElementById('toast-icon').textContent = icon;
+    document.getElementById('toast-title').textContent = title;
+    document.getElementById('toast-msg').textContent = msg;
+
+    toast.className = `feedback-toast ${styleClass}`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+}
+
+function showFeedbackToast(type) {
     const pool = toastPools[type];
     const pick = pool[Math.floor(Math.random() * pool.length)];
-
-    document.getElementById('toast-icon').textContent = pick.icon;
-    document.getElementById('toast-title').textContent = pick.title;
-    document.getElementById('toast-msg').textContent = pick.msg;
-
-    toast.className = 'feedback-toast';
-    toast.classList.add(
-        type === 'mastered' ? 'toast-mastered' :
-        type === 'correct' ? 'toast-success' : 'toast-encourage'
-    );
-
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+    const styleClass = type === 'mastered' ? 'toast-mastered' : type === 'correct' ? 'toast-success' : 'toast-encourage';
+    showCustomToast(pick.icon, pick.title, pick.msg, styleClass);
 }
 
 function launchConfetti() {
@@ -618,9 +856,14 @@ function launchConfetti() {
 }
 
 function handleCorrect() {
-    if (activeCards.length === 0) return;
+    if (isAdvancing || activeCards.length === 0) return;
+    stopSpeech();
     recordStudyActivity();
+
     const card = activeCards[currentIndex];
+    lastGradeSnapshot = { subjectId: currentSubjectId, cardRef: card, prevLevel: card.level, prevIndex: currentIndex };
+    btnUndoEl.classList.remove('hidden');
+
     card.level = Math.min(3, card.level + 1);
     const wasMastered = card.level >= 3;
     showFeedbackToast(wasMastered ? 'mastered' : 'correct');
@@ -628,31 +871,63 @@ function handleCorrect() {
 }
 
 function handleWrong() {
-    if (activeCards.length === 0) return;
+    if (isAdvancing || activeCards.length === 0) return;
+    stopSpeech();
     recordStudyActivity();
-    activeCards[currentIndex].level = 1;
+
+    const card = activeCards[currentIndex];
+    lastGradeSnapshot = { subjectId: currentSubjectId, cardRef: card, prevLevel: card.level, prevIndex: currentIndex };
+    btnUndoEl.classList.remove('hidden');
+
+    card.level = 1;
     showFeedbackToast('wrong');
     advanceQueue(false);
 }
 
+function handleUndo() {
+    if (isAdvancing || !lastGradeSnapshot || lastGradeSnapshot.subjectId !== currentSubjectId) return;
+    stopSpeech();
+    lastGradeSnapshot.cardRef.level = lastGradeSnapshot.prevLevel;
+    currentIndex = lastGradeSnapshot.prevIndex;
+    lastGradeSnapshot = null;
+    btnUndoEl.classList.add('hidden');
+    refreshUI();
+    showCustomToast('↩', 'Grade Undone', 'Restored previous card and mastery level.', 'toast-encourage');
+}
+
 btnCorrectEl.addEventListener('click', handleCorrect);
 btnWrongEl.addEventListener('click', handleWrong);
+btnUndoEl.addEventListener('click', handleUndo);
 
+// Seamless Queue Advance (Prevents "Answer Flash" while unflipping)
 function advanceQueue(cardRemoved) {
-    const subject = getCurrentSubject();
-    activeCards = subject.cards.filter(c => c.level < 3);
+    const wasFlipped = flashcardEl.classList.contains('flipped');
 
-    if (activeCards.length === 0) {
-        currentIndex = 0;
-        pauseTimer();
-        launchConfetti();
-    } else if (!cardRemoved) {
-        currentIndex = (currentIndex + 1) % activeCards.length;
-    } else if (currentIndex >= activeCards.length) {
-        currentIndex = 0;
+    const applyNextState = () => {
+        const subject = getCurrentSubject();
+        activeCards = subject.cards.filter(c => c.level < 3);
+
+        if (activeCards.length === 0) {
+            currentIndex = 0;
+            pauseTimer();
+            launchConfetti();
+        } else if (!cardRemoved) {
+            currentIndex = (currentIndex + 1) % activeCards.length;
+        } else if (currentIndex >= activeCards.length) {
+            currentIndex = 0;
+        }
+
+        refreshUI();
+        isAdvancing = false;
+    };
+
+    if (wasFlipped) {
+        isAdvancing = true;
+        flashcardEl.classList.remove('flipped');
+        setTimeout(applyNextState, 220);
+    } else {
+        applyNextState();
     }
-
-    refreshUI();
 }
 
 // =========================================
@@ -748,7 +1023,6 @@ function renderAllCardsList() {
         return;
     }
 
-    // Preserve original index before filtering so Edit/Delete target the exact card
     const filtered = cards
         .map((c, origIdx) => ({ ...c, origIdx }))
         .filter(c => {
@@ -808,33 +1082,6 @@ function renderAllCardsList() {
             </div>
         `;
     }).join('');
-}
-
-// =========================================
-// LIGHT / DARK THEME TOGGLE
-// =========================================
-const THEME_KEY = 'flashcards_theme';
-const themeToggleBtn = document.getElementById('theme-toggle-btn');
-const themeIconEl = document.getElementById('theme-icon');
-const themeLabelEl = document.getElementById('theme-label');
-
-function applyTheme(theme) {
-    const isDark = theme === 'dark';
-    document.body.classList.toggle('dark-mode', isDark);
-    if (themeIconEl && themeLabelEl) {
-        themeIconEl.textContent = isDark ? '☀️' : '🌙';
-        themeLabelEl.textContent = isDark ? 'Light Mode' : 'Dark Mode';
-    }
-}
-
-applyTheme(localStorage.getItem(THEME_KEY) || 'light');
-
-if (themeToggleBtn) {
-    themeToggleBtn.addEventListener('click', () => {
-        const nextTheme = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
-        localStorage.setItem(THEME_KEY, nextTheme);
-        applyTheme(nextTheme);
-    });
 }
 
 // Launch App
