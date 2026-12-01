@@ -10,18 +10,18 @@
 
     <div class="app-layout">
         <!-- Feedback Toast Pop-up -->
-         <div id="feedback-toast" class="feedback-toast hidden" role="status" aria-live="polite">
-        <span id="toast-icon" class="toast-icon">🎉</span>
-        <div class="toast-body">
-            <strong id="toast-title">Great job!</strong>
-            <p id="toast-msg">Card leveled up!</p>
+        <div id="feedback-toast" class="feedback-toast hidden" role="status" aria-live="polite">
+            <span id="toast-icon" class="toast-icon">🎉</span>
+            <div class="toast-body">
+                <strong id="toast-title">Great job!</strong>
+                <p id="toast-msg">Card leveled up!</p>
+            </div>
         </div>
-    
-    </div>
-        <!-- REDESIGNED SIDEBAR NAVIGATION -->
+
+        <!-- SIDEBAR NAVIGATION -->
         <aside class="sidebar">
             <div class="sidebar-top">
-                <div class="brand">
+                <div class="brand" id="brand-home" role="button" tabindex="0" title="Go to Dashboard">
                     <div class="brand-logo">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
@@ -33,11 +33,22 @@
                     </div>
                 </div>
 
+                <!-- Primary Dashboard Button -->
+                <button id="nav-dashboard" class="nav-dashboard-btn active" type="button">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+                        <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+                        <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+                        <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+                    </svg>
+                    <span>Dashboard</span>
+                </button>
+
                 <p class="nav-section-label">SUBJECTS</p>
 
-                <!-- Gemini-style "+ Add new subject" pill button -->
+                <!-- "+ New subject" pill button -->
                 <button id="btn-add-subject" class="add-subject-btn" type="button">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                         <line x1="12" y1="5" x2="12" y2="19"></line>
                         <line x1="5" y1="12" x2="19" y2="12"></line>
                     </svg>
@@ -46,21 +57,22 @@
 
                 <!-- Inline input box when creating a new subject -->
                 <form id="new-subject-form" class="new-subject-form hidden">
-                    <input type="text" id="new-subject-input" placeholder="e.g., Web Tech, Maths..." maxlength="28" required />
+                    <input type="text" id="new-subject-input" placeholder="e.g., Web Tech, Maths..." maxlength="28" required autocomplete="off" />
                     <div class="new-subject-actions">
                         <button type="submit" class="btn-sub-save">Create</button>
                         <button type="button" id="btn-cancel-subject" class="btn-sub-cancel">Cancel</button>
                     </div>
                 </form>
 
-                <!-- Dynamic Accordion List of Subjects -->
-                <nav id="subjects-nav" class="subjects-nav"></nav>         </div>
+                <!-- Dynamic Subjects List -->
+                <nav id="subjects-nav" class="subjects-nav" aria-label="Subjects"></nav>
+            </div>
 
-            <!-- Sidebar Deck Progress & Reset Footer -->
+            <!-- Sidebar Mastery Summary Footer -->
             <div class="sidebar-bottom">
                 <div class="deck-summary-card">
                     <div class="summary-header">
-                        <span id="sidebar-deck-title">Deck Mastery</span>
+                        <span id="sidebar-deck-title">Overall Mastery</span>
                         <strong id="sidebar-percent">0%</strong>
                     </div>
                     <div class="mini-progress-bg">
@@ -85,38 +97,153 @@
                     </div>
                 </div>
 
-                <button id="sidebar-reset-btn" class="sidebar-reset-btn">
+                <button id="sidebar-reset-btn" class="sidebar-reset-btn" type="button">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="1 4 1 10 7 10"></polyline>
                         <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
                     </svg>
-                    Reset Deck Progress
+                    <span id="sidebar-reset-label">Reset All Progress</span>
                 </button>
             </div>
         </aside>
 
         <!-- MAIN WORKSPACE -->
         <main class="main-content">
-            <!-- Top-Right Theme Switcher -->
-            <div class="workspace-topbar">
-                <button id="theme-toggle-btn" class="theme-toggle-btn" type="button" aria-label="Toggle color theme">
-                    <span id="theme-icon">🌙</span>
-                    <span id="theme-label">Dark Mode</span>
-                </button>
-            </div>
             <div class="container">
 
-                <!-- SECTION 1: STUDY SESSION MODE -->
-                <section id="study-section" class="tab-content active">
+                <!-- WORKSPACE TOP BAR (Visible when inside Study / Add / View, hidden on Dashboard) -->
+                <div id="workspace-topbar" class="workspace-topbar hidden">
+                    <div class="topbar-left">
+                        <button id="btn-back-dashboard" class="btn-back" type="button">← Dashboard</button>
+                        <span class="topbar-divider">/</span>
+                        <span id="active-subject-label" class="active-subject-label">Web Technology</span>
+                    </div>
+
+                    <div class="workspace-mode-tabs">
+                        <button id="tab-study" class="mode-tab active" type="button">
+                            <span>🎯 Study</span>
+                            <span id="tab-badge-due" class="tab-pill">0</span>
+                        </button>
+                        <button id="tab-add" class="mode-tab" type="button">
+                            <span>➕ Add Card</span>
+                        </button>
+                        <button id="tab-view" class="mode-tab" type="button">
+                            <span>🗂️ All Cards</span>
+                            <span id="tab-badge-total" class="tab-pill muted">0</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- =========================================
+                     SECTION 0: WELCOME DASHBOARD (HOME VIEW)
+                     ========================================= -->
+                <section id="dashboard-section" class="tab-content active">
+                    <!-- Welcome Hero Banner -->
+                    <div class="dashboard-hero">
+                        <div class="hero-content">
+                            <span class="hero-pill">⚡ ACTIVE RECALL STUDIO</span>
+                            <h2 id="hero-greeting">Welcome back!</h2>
+                            <p id="hero-subtitle">Pick a subject or jump straight into your next spaced-repetition session.</p>
+                            <div class="hero-cta-row">
+                                <button id="btn-hero-study" class="btn-hero-primary" type="button">▶ Start Study Session</button>
+                                <button id="btn-hero-new-subject" class="btn-hero-secondary" type="button">＋ New Subject</button>
+                            </div>
+                        </div>
+                        <div class="hero-visual" aria-hidden="true">
+                            <div class="hero-ring">
+                                <span id="hero-mastery-ring">0%</span>
+                                <small>Mastered</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Overall Stats Strip -->
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <span class="stat-icon stat-bg-indigo">📚</span>
+                            <div>
+                                <p class="stat-label">Subjects</p>
+                                <strong id="dash-stat-subjects" class="stat-value">0</strong>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-icon stat-bg-blue">🗂️</span>
+                            <div>
+                                <p class="stat-label">Total Cards</p>
+                                <strong id="dash-stat-cards" class="stat-value">0</strong>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-icon stat-bg-amber">🔥</span>
+                            <div>
+                                <p class="stat-label">Due to Review</p>
+                                <strong id="dash-stat-due" class="stat-value">0</strong>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-icon stat-bg-green">🏆</span>
+                            <div>
+                                <p class="stat-label">Mastered</p>
+                                <strong id="dash-stat-mastered" class="stat-value">0</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Actions Grid -->
+                    <div class="dash-block">
+                        <div class="dash-block-header">
+                            <h3>Quick Actions</h3>
+                            <p class="subtitle">Jump directly to what you want to do next.</p>
+                        </div>
+                        <div class="quick-actions-grid">
+                            <button id="qa-study" class="action-tile tile-blue" type="button">
+                                <span class="tile-icon">🎯</span>
+                                <strong>Start Study Session</strong>
+                                <span>Flip cards & level up your recall</span>
+                            </button>
+                            <button id="qa-add-subject" class="action-tile tile-indigo" type="button">
+                                <span class="tile-icon">📁</span>
+                                <strong>Add New Subject</strong>
+                                <span>Create a new deck for a topic</span>
+                            </button>
+                            <button id="qa-add-card" class="action-tile tile-emerald" type="button">
+                                <span class="tile-icon">➕</span>
+                                <strong>Add New Card</strong>
+                                <span>Write a custom question & answer</span>
+                            </button>
+                            <button id="qa-view-cards" class="action-tile tile-amber" type="button">
+                                <span class="tile-icon">🃏</span>
+                                <strong>View All Cards</strong>
+                                <span>Browse, review, or clean up decks</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Your Subjects Grid -->
+                    <div class="dash-block">
+                        <div class="dash-block-header">
+                            <h3>Your Subject Decks</h3>
+                            <p class="subtitle">Click any subject to start studying or inspect its cards.</p>
+                        </div>
+                        <div id="dashboard-subjects-grid" class="subjects-grid">
+                            <!-- Dynamically populated via JS -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- =========================================
+                     SECTION 1: STUDY SESSION MODE
+                     ========================================= -->
+                <section id="study-section" class="tab-content">
                     <div class="section-header">
-                        <h2>Study Session</h2>
+                        <h2 id="study-heading">Study Session</h2>
                         <p class="subtitle">Flip the card to test your recall, then rate your confidence.</p>
                     </div>
 
                     <!-- Mastery Progress Tracker -->
                     <div class="progress-container">
                         <div class="progress-labels">
-                            <span id="card-counter">Card 1 of 5</span>
+                            <span id="card-counter">Card 1 of 3</span>
                             <span id="mastery-score">Mastered: 0%</span>
                         </div>
                         <div class="progress-bar-bg">
@@ -127,14 +254,12 @@
                     <!-- 3D Interactive Flashcard Container -->
                     <div class="card-wrapper">
                         <div id="flashcard" class="flashcard">
-                            <!-- Front Side (Question) -->
                             <div class="card-face card-front">
                                 <span class="badge level-1" id="card-level-badge">Level 1</span>
                                 <p class="card-label">QUESTION</p>
                                 <h2 id="card-question-text">Loading question...</h2>
                                 <p class="hint" id="card-hint">Click card or press Spacebar to flip</p>
                             </div>
-                            <!-- Back Side (Answer) -->
                             <div class="card-face card-back">
                                 <p class="card-label">ANSWER</p>
                                 <h2 id="card-answer-text">Loading answer...</h2>
@@ -143,31 +268,38 @@
                         </div>
                     </div>
 
-                    <!-- Response Action Buttons (Active Study State) -->
+                    <!-- Response Action Buttons -->
                     <div id="study-controls" class="action-buttons">
-                        <button id="btn-wrong" class="btn btn-wrong">❌ Need Practice (Level 1)</button>
-                        <button id="btn-correct" class="btn btn-correct">✅ Got It Right! (+1 Level)</button>
+                        <button id="btn-wrong" class="btn btn-wrong" type="button">❌ Need Practice (Level 1)</button>
+                        <button id="btn-correct" class="btn btn-correct" type="button">✅ Got It Right! (+1 Level)</button>
                     </div>
 
-                    <!-- Celebration Card (Shown when all cards are mastered) -->
+                    <!-- Celebration Card (100% Mastered) -->
                     <div id="reset-controls" class="celebration-box hidden">
                         <div class="celebration-trophy">🏆</div>
                         <h3>Deck 100% Mastered!</h3>
-                        <p>Incredible focus—you conquered every single card in this deck. Ready to lock that knowledge in permanently?</p>
-                        <button id="btn-reset-deck" class="btn btn-reset">🔄 Reset Deck & Play Again</button>
+                        <p>Incredible focus—you conquered every single card in this subject. Ready to lock that knowledge in permanently?</p>
+                        <button id="btn-reset-deck" class="btn btn-reset" type="button">🔄 Reset Deck & Play Again</button>
                     </div>
                 </section>
 
-                <!-- SECTION 2: ADD CARD FORM MODE -->
+                <!-- =========================================
+                     SECTION 2: ADD CARD FORM MODE
+                     ========================================= -->
                 <section id="add-section" class="tab-content">
                     <div class="section-header">
-                        <h2>Add New Flashcard</h2>
-                        <p class="subtitle">Create a custom card and add it straight to your study queue.</p>
+                        <h2 id="add-heading">Add New Flashcard</h2>
+                        <p class="subtitle">Create a custom card and add it straight to a subject deck.</p>
                     </div>
 
                     <form id="add-card-form" class="card-form">
                         <fieldset>
                             <legend>Flashcard Details</legend>
+
+                            <div class="form-group">
+                                <label for="card-subject-select">Target Subject</label>
+                                <select id="card-subject-select"></select>
+                            </div>
 
                             <div class="form-group">
                                 <label for="new-question">Question / Prompt</label>
@@ -194,14 +326,16 @@
                     </form>
                 </section>
 
-                <!-- SECTION 3: VIEW ALL CARDS LIST -->
+                <!-- =========================================
+                     SECTION 3: VIEW ALL CARDS LIST
+                     ========================================= -->
                 <section id="view-section" class="tab-content">
                     <div class="section-header flex-between">
                         <div>
-                            <h2>All Saved Deck Cards</h2>
-                            <p class="subtitle">Review your entire deck or delete individual cards.</p>
+                            <h2 id="view-heading">All Saved Deck Cards</h2>
+                            <p class="subtitle">Review your cards or remove ones you no longer need.</p>
                         </div>
-                        <button id="btn-reset-view" class="btn btn-outline-reset">🔄 Reset All Progress</button>
+                        <button id="btn-reset-view" class="btn btn-outline-reset" type="button">🔄 Reset Subject Progress</button>
                     </div>
 
                     <div id="cards-grid" class="cards-grid">
