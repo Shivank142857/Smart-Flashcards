@@ -814,3 +814,30 @@ function renderAllCardsList() {
 renderStreak();
 updateTimerDisplay();
 navigateTo('dashboard', currentSubjectId, false);
+
+// =========================================
+// LIGHT / DARK THEME TOGGLE
+// =========================================
+const THEME_KEY = 'flashcards_theme';
+const themeToggleBtn = document.getElementById('theme-toggle-btn');
+const themeIconEl = document.getElementById('theme-icon');
+const themeLabelEl = document.getElementById('theme-label');
+
+function applyTheme(theme) {
+    const isDark = theme === 'dark';
+    document.body.classList.toggle('dark-mode', isDark);
+    if (themeIconEl && themeLabelEl) {
+        themeIconEl.textContent = isDark ? '☀️' : '🌙';
+        themeLabelEl.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+    }
+}
+
+applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+
+if (themeToggleBtn) {
+    themeToggleBtn.addEventListener('click', () => {
+        const nextTheme = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
+        localStorage.setItem(THEME_KEY, nextTheme);
+        applyTheme(nextTheme);
+    });
+}

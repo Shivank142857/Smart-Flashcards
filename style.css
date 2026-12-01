@@ -838,3 +838,196 @@ body {
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* =========================================
+   LIGHT / DARK MODE THEME SYSTEM (DASHBOARD + WORKSPACE)
+   ========================================= */
+.theme-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    color: #1e293b;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.theme-toggle-btn:hover {
+    transform: translateY(-1px);
+    border-color: #3b82f6;
+    color: #1d4ed8;
+}
+
+body, .sidebar, .main-content, .stat-card, .action-tile, .subject-deck-card,
+.progress-container, .card-front, .card-back, .card-form fieldset, .list-card,
+.top-pill, .btn-sidebar-toggle, .theme-toggle-btn {
+    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+/* -----------------------------------------
+   LIGHT MODE: Unified Crisp Light Sidebar + Workspace
+   ----------------------------------------- */
+body:not(.dark-mode) .sidebar {
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    color: #0f172a;
+    border-right: 1px solid #e2e8f0;
+    box-shadow: 4px 0 20px rgba(15, 23, 42, 0.04);
+}
+
+body:not(.dark-mode) .brand { border-bottom-color: #e2e8f0; }
+body:not(.dark-mode) .brand-text h1 { color: #0f172a; }
+body:not(.dark-mode) .brand-text span { color: #64748b; }
+
+body:not(.dark-mode) .nav-dashboard-btn { color: #475569; }
+body:not(.dark-mode) .nav-dashboard-btn:hover { background-color: #f1f5f9; color: #0f172a; }
+body:not(.dark-mode) .nav-dashboard-btn.active {
+    background: linear-gradient(90deg, #dbeafe 0%, #eff6ff 100%);
+    color: #1d4ed8;
+    border-color: #bfdbfe;
+}
+
+body:not(.dark-mode) .add-subject-btn { background-color: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+body:not(.dark-mode) .add-subject-btn:hover { background-color: #dbeafe; }
+
+body:not(.dark-mode) .new-subject-form { background-color: #f8fafc; border-color: #93c5fd; }
+body:not(.dark-mode) .new-subject-form input { background-color: #ffffff; border-color: #cbd5e1; color: #0f172a; }
+body:not(.dark-mode) .color-swatch.selected { border-color: #0f172a; }
+body:not(.dark-mode) .btn-sub-cancel { background-color: #e2e8f0; color: #334155; }
+
+body:not(.dark-mode) .subject-group.expanded { background-color: #f1f5f9; }
+body:not(.dark-mode) .subject-header-row:hover { background-color: #e2e8f0; }
+body:not(.dark-mode) .subject-header-btn { color: #334155; }
+body:not(.dark-mode) .subject-group.expanded .subject-header-btn { color: #0f172a; }
+
+body:not(.dark-mode) .subnav-btn { color: #475569; }
+body:not(.dark-mode) .subnav-btn:hover { background-color: #e2e8f0; color: #0f172a; }
+body:not(.dark-mode) .subnav-btn.active { background: linear-gradient(90deg, #dbeafe 0%, #eff6ff 100%); color: #1d4ed8; }
+body:not(.dark-mode) .nav-pill.muted { background-color: #e2e8f0; color: #334155; }
+
+body:not(.dark-mode) .sidebar-bottom { border-top-color: #e2e8f0; }
+body:not(.dark-mode) .deck-summary-card { background-color: #f8fafc; border-color: #e2e8f0; }
+body:not(.dark-mode) .summary-header { color: #334155; }
+body:not(.dark-mode) .summary-header strong { color: #059669; }
+body:not(.dark-mode) .mini-progress-bg { background-color: #e2e8f0; }
+body:not(.dark-mode) .breakdown-item { color: #64748b; }
+body:not(.dark-mode) .breakdown-item strong { color: #0f172a; }
+
+body:not(.dark-mode) .sidebar-reset-btn { background-color: #ffffff; border-color: #cbd5e1; color: #475569; }
+body:not(.dark-mode) .sidebar-reset-btn:hover { background-color: #fef2f2; border-color: #fecaca; color: #dc2626; }
+
+/* -----------------------------------------
+   DARK MODE: Full Studio Dark Theme
+   ----------------------------------------- */
+body.dark-mode {
+    background-color: #090d16;
+    color: #f1f5f9;
+}
+
+body.dark-mode .btn-sidebar-toggle,
+body.dark-mode .top-pill,
+body.dark-mode .theme-toggle-btn {
+    background-color: #111827;
+    border-color: #1f2937;
+    color: #e2e8f0;
+}
+
+body.dark-mode .btn-sidebar-toggle:hover,
+body.dark-mode .theme-toggle-btn:hover {
+    border-color: #3b82f6;
+    color: #60a5fa;
+    background-color: #1e293b;
+}
+
+body.dark-mode .streak-pill {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, rgba(217, 119, 6, 0.1) 100%);
+    border-color: rgba(245, 158, 11, 0.35);
+    color: #fcd34d;
+}
+
+body.dark-mode .timer-pill strong { color: #f8fafc; }
+body.dark-mode .timer-ctrl-btn { background-color: #1e293b; border-color: #334155; color: #cbd5e1; }
+
+body.dark-mode .workspace-topbar { border-bottom-color: #1f2937; }
+body.dark-mode .btn-back { background-color: #111827; border-color: #1f2937; color: #cbd5e1; }
+body.dark-mode .active-subject-label { color: #f8fafc; }
+body.dark-mode .workspace-mode-tabs { background-color: #111827; border: 1px solid #1f2937; }
+body.dark-mode .mode-tab { color: #94a3b8; }
+body.dark-mode .mode-tab.active { background-color: #1e293b; color: #60a5fa; }
+body.dark-mode .tab-pill.muted { background-color: #1f2937; color: #cbd5e1; }
+
+/* Dashboard Dark Mode */
+body.dark-mode .stat-card,
+body.dark-mode .action-tile,
+body.dark-mode .subject-deck-card {
+    background-color: #111827;
+    border-color: #1f2937;
+}
+
+body.dark-mode .stat-value,
+body.dark-mode .dash-block-header h3,
+body.dark-mode .action-tile strong,
+body.dark-mode .deck-card-top h4,
+body.dark-mode .section-header h2 {
+    color: #f8fafc;
+}
+
+body.dark-mode .stat-label,
+body.dark-mode .action-tile span:last-child,
+body.dark-mode .deck-card-meta,
+body.dark-mode .subtitle {
+    color: #94a3b8;
+}
+
+body.dark-mode .deck-card-bar { background-color: #1f2937; }
+body.dark-mode .btn-deck-view { background-color: #1e293b; border-color: #334155; color: #e2e8f0; }
+body.dark-mode .subject-add-tile { background-color: #0f172a; border-color: #334155; color: #94a3b8; }
+body.dark-mode .subject-add-tile:hover { background-color: #1e293b; border-color: #3b82f6; color: #60a5fa; }
+
+/* Study, Add & All Cards Dark Mode */
+body.dark-mode .kbd-inline { background-color: #1e293b; border-color: #334155; color: #e2e8f0; }
+body.dark-mode .progress-container { background-color: #111827; border-color: #1f2937; }
+body.dark-mode .progress-labels { color: #cbd5e1; }
+body.dark-mode .progress-bar-bg { background-color: #1f2937; }
+
+body.dark-mode .card-front { background-color: #111827; color: #f8fafc; border-color: #1f2937; }
+body.dark-mode .card-back { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-color: #3b82f6; }
+
+body.dark-mode .btn-wrong { background-color: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+body.dark-mode .kbd-wrong { background-color: rgba(252, 165, 165, 0.15); color: #fca5a5; border-color: rgba(252, 165, 165, 0.3); }
+body.dark-mode .btn-outline-reset { background-color: #1e293b; border-color: #334155; color: #e2e8f0; }
+
+body.dark-mode .card-form fieldset,
+body.dark-mode .list-card {
+    background-color: #111827;
+    border-color: #1f2937;
+}
+
+body.dark-mode .card-form legend { color: #f8fafc; }
+body.dark-mode .form-group label,
+body.dark-mode .inline-edit-form label { color: #cbd5e1; }
+
+body.dark-mode .form-group textarea,
+body.dark-mode .form-group select,
+body.dark-mode #cards-search,
+body.dark-mode .inline-edit-form textarea,
+body.dark-mode .inline-edit-form select {
+    background-color: #0b1120;
+    border-color: #334155;
+    color: #f8fafc;
+}
+
+body.dark-mode .filter-pill { background-color: #111827; border-color: #1f2937; color: #94a3b8; }
+body.dark-mode .filter-pill.active { background-color: #2563eb; border-color: #2563eb; color: #ffffff; }
+
+body.dark-mode .list-card-header { border-bottom-color: #1f2937; }
+body.dark-mode .list-card p { color: #cbd5e1; }
+body.dark-mode .feedback-toast { background: #1e293b; border-color: #334155; }
+body.dark-mode .toast-body strong { color: #f8fafc; }
+body.dark-mode .toast-body p { color: #cbd5e1; }
+
