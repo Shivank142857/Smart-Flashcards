@@ -146,6 +146,7 @@ function resetDeckProgress() {
     cards.forEach(card => {
         card.level = 1;
     });
+    shuffleCards();
     initSession();
 }
 
@@ -268,16 +269,16 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
 });
 
 // Shuffle Deck (Fisher-Yates Algorithm)
-function shuffleDeck() {
-    if (activeCards.length <= 1) return;
+function shuffleCards() {
     for (let i = cards.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [cards[i], cards[j]] = [cards[j], cards[i]];
     }
-    initSession();
 }
 
-document.getElementById('btn-shuffle').addEventListener('click', shuffleDeck);
+// Run Application (auto-shuffle once when starting a new session before any cards are viewed)
+shuffleCards();
+initSession();
 
 // Run Application
 initSession();
