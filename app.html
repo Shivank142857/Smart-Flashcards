@@ -9,6 +9,15 @@
 <body>
 
     <div class="app-layout">
+        <!-- Feedback Toast Pop-up -->
+         <div id="feedback-toast" class="feedback-toast hidden" role="status" aria-live="polite">
+        <span id="toast-icon" class="toast-icon">🎉</span>
+        <div class="toast-body">
+            <strong id="toast-title">Great job!</strong>
+            <p id="toast-msg">Card leveled up!</p>
+        </div>
+    
+    </div>
         <!-- REDESIGNED SIDEBAR NAVIGATION -->
         <aside class="sidebar">
             <div class="sidebar-top">
@@ -24,51 +33,34 @@
                     </div>
                 </div>
 
-                <p class="nav-section-label">WORKSPACE</p>
-                <nav class="nav-tabs">
-                    <button id="tab-study" class="nav-btn active">
-                        <span class="nav-left">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-                                <line x1="8" y1="21" x2="16" y2="21"></line>
-                                <line x1="12" y1="17" x2="12" y2="21"></line>
-                            </svg>
-                            Study Session
-                        </span>
-                        <span id="nav-badge-due" class="nav-pill">5</span>
-                    </button>
+                <p class="nav-section-label">SUBJECTS</p>
 
-                    <button id="tab-add" class="nav-btn">
-                        <span class="nav-left">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <circle cx="12" cy="12" r="10"></circle>
-                                <line x1="12" y1="8" x2="12" y2="16"></line>
-                                <line x1="8" y1="12" x2="16" y2="12"></line>
-                            </svg>
-                            Add New Card
-                        </span>
-                    </button>
+                <!-- Gemini-style "+ Add new subject" pill button -->
+                <button id="btn-add-subject" class="add-subject-btn" type="button">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    <span>New subject</span>
+                </button>
 
-                    <button id="tab-view" class="nav-btn">
-                        <span class="nav-left">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <rect x="3" y="3" width="7" height="7"></rect>
-                                <rect x="14" y="3" width="7" height="7"></rect>
-                                <rect x="14" y="14" width="7" height="7"></rect>
-                                <rect x="3" y="14" width="7" height="7"></rect>
-                            </svg>
-                            All Cards
-                        </span>
-                        <span id="nav-badge-total" class="nav-pill muted">5</span>
-                    </button>
-                </nav>
-            </div>
+                <!-- Inline input box when creating a new subject -->
+                <form id="new-subject-form" class="new-subject-form hidden">
+                    <input type="text" id="new-subject-input" placeholder="e.g., Web Tech, Maths..." maxlength="28" required />
+                    <div class="new-subject-actions">
+                        <button type="submit" class="btn-sub-save">Create</button>
+                        <button type="button" id="btn-cancel-subject" class="btn-sub-cancel">Cancel</button>
+                    </div>
+                </form>
+
+                <!-- Dynamic Accordion List of Subjects -->
+                <nav id="subjects-nav" class="subjects-nav"></nav>         </div>
 
             <!-- Sidebar Deck Progress & Reset Footer -->
             <div class="sidebar-bottom">
                 <div class="deck-summary-card">
                     <div class="summary-header">
-                        <span>Deck Mastery</span>
+                        <span id="sidebar-deck-title">Deck Mastery</span>
                         <strong id="sidebar-percent">0%</strong>
                     </div>
                     <div class="mini-progress-bg">
@@ -150,9 +142,12 @@
                         <button id="btn-correct" class="btn btn-correct">✅ Got It Right! (+1 Level)</button>
                     </div>
 
-                    <!-- Reset Action Button (Shown when all cards are mastered) -->
-                    <div id="reset-controls" class="reset-container hidden">
-                        <button id="btn-reset-deck" class="btn btn-reset">🔄 Reset All Cards & Study Again</button>
+                    <!-- Celebration Card (Shown when all cards are mastered) -->
+                    <div id="reset-controls" class="celebration-box hidden">
+                        <div class="celebration-trophy">🏆</div>
+                        <h3>Deck 100% Mastered!</h3>
+                        <p>Incredible focus—you conquered every single card in this deck. Ready to lock that knowledge in permanently?</p>
+                        <button id="btn-reset-deck" class="btn btn-reset">🔄 Reset Deck & Play Again</button>
                     </div>
                 </section>
 
