@@ -810,11 +810,6 @@ function renderAllCardsList() {
     }).join('');
 }
 
-// Launch App
-renderStreak();
-updateTimerDisplay();
-navigateTo('dashboard', currentSubjectId, false);
-
 // =========================================
 // LIGHT / DARK THEME TOGGLE
 // =========================================
@@ -841,3 +836,8 @@ if (themeToggleBtn) {
         applyTheme(nextTheme);
     });
 }
+
+// Launch App
+renderStreak();
+updateTimerDisplay();
+navigateTo('dashboard', currentSubjectId, false);
