@@ -279,6 +279,3 @@ function shuffleCards() {
 // Run Application (auto-shuffle once when starting a new session before any cards are viewed)
 shuffleCards();
 initSession();
-
-// Run Application
-initSession();
