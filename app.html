@@ -8,7 +8,7 @@
 </head>
 <body>
 
-    <div class="app-layout">
+    <div id="app-layout" class="app-layout">
         <!-- Feedback Toast Pop-up -->
         <div id="feedback-toast" class="feedback-toast hidden" role="status" aria-live="polite">
             <span id="toast-icon" class="toast-icon">🎉</span>
@@ -19,7 +19,7 @@
         </div>
 
         <!-- SIDEBAR NAVIGATION -->
-        <aside class="sidebar">
+        <aside id="sidebar" class="sidebar" aria-label="Main Sidebar">
             <div class="sidebar-top">
                 <div class="brand" id="brand-home" role="button" tabindex="0" title="Go to Dashboard">
                     <div class="brand-logo">
@@ -55,9 +55,21 @@
                     <span>New subject</span>
                 </button>
 
-                <!-- Inline input box when creating a new subject -->
+                <!-- Inline input box + Color Picker when creating a new subject -->
                 <form id="new-subject-form" class="new-subject-form hidden">
-                    <input type="text" id="new-subject-input" placeholder="e.g., Web Tech, Maths..." maxlength="28" required autocomplete="off" />
+                    <input type="text" id="new-subject-input" placeholder="e.g., Web Tech, Maths..." maxlength="28" required autocomplete="off" aria-label="New subject name" />
+
+                    <div class="color-picker-row" role="radiogroup" aria-label="Subject accent color">
+                        <span class="color-picker-label">Color:</span>
+                        <div class="color-swatches">
+                            <button type="button" class="color-swatch swatch-blue selected" data-color="blue" aria-label="Blue" aria-checked="true" role="radio"></button>
+                            <button type="button" class="color-swatch swatch-emerald" data-color="emerald" aria-label="Emerald" aria-checked="false" role="radio"></button>
+                            <button type="button" class="color-swatch swatch-amber" data-color="amber" aria-label="Amber" aria-checked="false" role="radio"></button>
+                            <button type="button" class="color-swatch swatch-purple" data-color="purple" aria-label="Purple" aria-checked="false" role="radio"></button>
+                            <button type="button" class="color-swatch swatch-rose" data-color="rose" aria-label="Rose" aria-checked="false" role="radio"></button>
+                        </div>
+                    </div>
+
                     <div class="new-subject-actions">
                         <button type="submit" class="btn-sub-save">Create</button>
                         <button type="button" id="btn-cancel-subject" class="btn-sub-cancel">Cancel</button>
@@ -109,13 +121,44 @@
 
         <!-- MAIN WORKSPACE -->
         <main class="main-content">
+            <!-- GLOBAL TOP BAR: Focus Mode Sidebar Toggle + Streak + Session Timer -->
+            <div class="global-topbar">
+                <div class="global-topbar-left">
+                    <button id="btn-toggle-sidebar" class="btn-sidebar-toggle" type="button" aria-label="Toggle Focus Mode sidebar" aria-expanded="true" title="Toggle Sidebar (Focus Mode)">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="9" y1="3" x2="9" y2="21"></line>
+                        </svg>
+                        <span id="focus-mode-label">Focus Mode</span>
+                    </button>
+                </div>
+
+                <div class="global-topbar-right">
+                    <!-- Daily Study Streak Badge -->
+                    <div id="streak-badge" class="top-pill streak-pill" title="Review at least one card daily to grow your streak">
+                        <span>🔥</span>
+                        <strong id="streak-count">0</strong>
+                        <span>-Day Streak</span>
+                    </div>
+
+                    <!-- Live Session Timer -->
+                    <div class="top-pill timer-pill" aria-label="Study session timer">
+                        <span>⏱️</span>
+                        <strong id="timer-display">00:00</strong>
+                        <button id="btn-timer-toggle" class="timer-ctrl-btn" type="button" title="Start / Pause timer" aria-label="Start or pause timer">▶</button>
+                        <button id="btn-timer-reset" class="timer-ctrl-btn" type="button" title="Reset timer" aria-label="Reset timer">↺</button>
+                    </div>
+                </div>
+            </div>
+
             <div class="container">
 
-                <!-- WORKSPACE TOP BAR (Visible when inside Study / Add / View, hidden on Dashboard) -->
+                <!-- WORKSPACE SUB-BAR (Visible inside Study / Add / View) -->
                 <div id="workspace-topbar" class="workspace-topbar hidden">
                     <div class="topbar-left">
                         <button id="btn-back-dashboard" class="btn-back" type="button">← Dashboard</button>
                         <span class="topbar-divider">/</span>
+                        <span id="active-subject-dot" class="subject-dot dot-blue"></span>
                         <span id="active-subject-label" class="active-subject-label">Web Technology</span>
                     </div>
 
@@ -138,7 +181,6 @@
                      SECTION 0: WELCOME DASHBOARD (HOME VIEW)
                      ========================================= -->
                 <section id="dashboard-section" class="tab-content active">
-                    <!-- Welcome Hero Banner -->
                     <div class="dashboard-hero">
                         <div class="hero-content">
                             <span class="hero-pill">⚡ ACTIVE RECALL STUDIO</span>
@@ -157,7 +199,6 @@
                         </div>
                     </div>
 
-                    <!-- Overall Stats Strip -->
                     <div class="stats-grid">
                         <div class="stat-card">
                             <span class="stat-icon stat-bg-indigo">📚</span>
@@ -189,7 +230,6 @@
                         </div>
                     </div>
 
-                    <!-- Quick Actions Grid -->
                     <div class="dash-block">
                         <div class="dash-block-header">
                             <h3>Quick Actions</h3>
@@ -204,7 +244,7 @@
                             <button id="qa-add-subject" class="action-tile tile-indigo" type="button">
                                 <span class="tile-icon">📁</span>
                                 <strong>Add New Subject</strong>
-                                <span>Create a new deck for a topic</span>
+                                <span>Create a color-coded deck</span>
                             </button>
                             <button id="qa-add-card" class="action-tile tile-emerald" type="button">
                                 <span class="tile-icon">➕</span>
@@ -214,20 +254,17 @@
                             <button id="qa-view-cards" class="action-tile tile-amber" type="button">
                                 <span class="tile-icon">🃏</span>
                                 <strong>View All Cards</strong>
-                                <span>Browse, review, or clean up decks</span>
+                                <span>Search, filter & edit your decks</span>
                             </button>
                         </div>
                     </div>
 
-                    <!-- Your Subjects Grid -->
                     <div class="dash-block">
                         <div class="dash-block-header">
                             <h3>Your Subject Decks</h3>
                             <p class="subtitle">Click any subject to start studying or inspect its cards.</p>
                         </div>
-                        <div id="dashboard-subjects-grid" class="subjects-grid">
-                            <!-- Dynamically populated via JS -->
-                        </div>
+                        <div id="dashboard-subjects-grid" class="subjects-grid"></div>
                     </div>
                 </section>
 
@@ -237,10 +274,9 @@
                 <section id="study-section" class="tab-content">
                     <div class="section-header">
                         <h2 id="study-heading">Study Session</h2>
-                        <p class="subtitle">Flip the card to test your recall, then rate your confidence.</p>
+                        <p class="subtitle">Keyboard ready: <kbd class="kbd-inline">Space</kbd> Flip &bull; <kbd class="kbd-inline">1</kbd> / <kbd class="kbd-inline">←</kbd> Practice &bull; <kbd class="kbd-inline">2</kbd> / <kbd class="kbd-inline">→</kbd> Got It</p>
                     </div>
 
-                    <!-- Mastery Progress Tracker -->
                     <div class="progress-container">
                         <div class="progress-labels">
                             <span id="card-counter">Card 1 of 3</span>
@@ -253,7 +289,7 @@
 
                     <!-- 3D Interactive Flashcard Container -->
                     <div class="card-wrapper">
-                        <div id="flashcard" class="flashcard">
+                        <div id="flashcard" class="flashcard" role="button" tabindex="0" aria-label="Flashcard. Click or press Spacebar to flip.">
                             <div class="card-face card-front">
                                 <span class="badge level-1" id="card-level-badge">Level 1</span>
                                 <p class="card-label">QUESTION</p>
@@ -263,15 +299,21 @@
                             <div class="card-face card-back">
                                 <p class="card-label">ANSWER</p>
                                 <h2 id="card-answer-text">Loading answer...</h2>
-                                <p class="hint">Click to flip back</p>
+                                <p class="hint">Click or press Spacebar to flip back</p>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Response Action Buttons -->
+                    <!-- Response Action Buttons with Keyboard Shortcut Hints -->
                     <div id="study-controls" class="action-buttons">
-                        <button id="btn-wrong" class="btn btn-wrong" type="button">❌ Need Practice (Level 1)</button>
-                        <button id="btn-correct" class="btn btn-correct" type="button">✅ Got It Right! (+1 Level)</button>
+                        <button id="btn-wrong" class="btn btn-wrong" type="button" aria-keyshortcuts="1 ArrowLeft">
+                            <span>❌ Need Practice (Level 1)</span>
+                            <kbd class="kbd-hint kbd-wrong">1 / ←</kbd>
+                        </button>
+                        <button id="btn-correct" class="btn btn-correct" type="button" aria-keyshortcuts="2 ArrowRight">
+                            <span>✅ Got It Right! (+1 Level)</span>
+                            <kbd class="kbd-hint kbd-correct">2 / →</kbd>
+                        </button>
                     </div>
 
                     <!-- Celebration Card (100% Mastered) -->
@@ -327,20 +369,32 @@
                 </section>
 
                 <!-- =========================================
-                     SECTION 3: VIEW ALL CARDS LIST
+                     SECTION 3: VIEW ALL CARDS LIST (SEARCH + FILTER + INLINE EDIT)
                      ========================================= -->
                 <section id="view-section" class="tab-content">
                     <div class="section-header flex-between">
                         <div>
                             <h2 id="view-heading">All Saved Deck Cards</h2>
-                            <p class="subtitle">Review your cards or remove ones you no longer need.</p>
+                            <p class="subtitle">Search, filter by mastery level, or edit any card inline.</p>
                         </div>
                         <button id="btn-reset-view" class="btn btn-outline-reset" type="button">🔄 Reset Subject Progress</button>
                     </div>
 
-                    <div id="cards-grid" class="cards-grid">
-                        <!-- Dynamically generated via JS -->
+                    <!-- Search Bar & Level Filter Pills -->
+                    <div class="cards-toolbar">
+                        <div class="search-input-wrap">
+                            <span class="search-icon" aria-hidden="true">🔍</span>
+                            <input type="search" id="cards-search" placeholder="Search questions or answers..." aria-label="Search flashcards" />
+                        </div>
+                        <div class="filter-pills" role="group" aria-label="Filter cards by mastery level">
+                            <button type="button" class="filter-pill active" data-filter="all" aria-pressed="true">All</button>
+                            <button type="button" class="filter-pill" data-filter="1" aria-pressed="false">Learning</button>
+                            <button type="button" class="filter-pill" data-filter="2" aria-pressed="false">Practicing</button>
+                            <button type="button" class="filter-pill" data-filter="3" aria-pressed="false">Mastered</button>
+                        </div>
                     </div>
+
+                    <div id="cards-grid" class="cards-grid"></div>
                 </section>
 
             </div>

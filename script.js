@@ -1,9 +1,11 @@
 const STORAGE_KEY = 'flashcards_subjects_v3';
+const STREAK_KEY = 'flashcards_streak_v1';
 
 const defaultSubjects = [
     {
         id: 'sub-webtech',
         name: 'Web Technology',
+        color: 'blue',
         cards: [
             { question: "What does HTTP stand for in web technology?", answer: "HyperText Transfer Protocol.", level: 1 },
             { question: "In which year did the World Wide Web become publicly available?", answer: "1991 (created by Tim Berners-Lee at CERN).", level: 1 },
@@ -13,6 +15,7 @@ const defaultSubjects = [
     {
         id: 'sub-science',
         name: 'General Science',
+        color: 'emerald',
         cards: [
             { question: "Which planet in our solar system has the most moons?", answer: "Saturn (with over 140 confirmed moons).", level: 1 },
             { question: "Which element has the chemical symbol 'Au'?", answer: "Gold (from the Latin word 'Aurum').", level: 1 },
@@ -23,10 +26,28 @@ const defaultSubjects = [
 
 // App State
 let subjects = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(defaultSubjects);
+// Backfill default accent colors for any previously saved subjects
+subjects.forEach((s, idx) => {
+    if (!s.color) {
+        const palette = ['blue', 'emerald', 'amber', 'purple', 'rose'];
+        s.color = palette[idx % palette.length];
+    }
+});
+
 let currentSubjectId = subjects[0]?.id || null;
 let currentView = 'dashboard'; // 'dashboard' | 'study' | 'add' | 'view'
 let activeCards = [];
 let currentIndex = 0;
+
+// Subject Creation, Search/Filter & Inline Edit State
+let selectedNewColor = 'blue';
+let searchQuery = '';
+let levelFilter = 'all';
+let editingCardIndex = null;
+
+// Session Timer State
+let timerSeconds = 0;
+let timerInterval = null;
 
 // Helpers
 function getCurrentSubject() {
@@ -53,6 +74,10 @@ function shuffleCards(subject = getCurrentSubject()) {
 }
 
 // DOM References
+const appLayoutEl = document.getElementById('app-layout');
+const toggleSidebarBtn = document.getElementById('btn-toggle-sidebar');
+const focusModeLabelEl = document.getElementById('focus-mode-label');
+
 const navDashboardBtn = document.getElementById('nav-dashboard');
 const subjectsNavEl = document.getElementById('subjects-nav');
 const sidebarDeckTitleEl = document.getElementById('sidebar-deck-title');
@@ -64,6 +89,7 @@ const countLvl2El = document.getElementById('count-lvl2');
 const countLvl3El = document.getElementById('count-lvl3');
 
 const workspaceTopbarEl = document.getElementById('workspace-topbar');
+const activeSubjectDotEl = document.getElementById('active-subject-dot');
 const activeSubjectLabelEl = document.getElementById('active-subject-label');
 const tabBadgeDueEl = document.getElementById('tab-badge-due');
 const tabBadgeTotalEl = document.getElementById('tab-badge-total');
@@ -78,6 +104,97 @@ const scoreEl = document.getElementById('mastery-score');
 const progressFillEl = document.getElementById('progress-fill');
 const studyControlsEl = document.getElementById('study-controls');
 const resetControlsEl = document.getElementById('reset-controls');
+const btnWrongEl = document.getElementById('btn-wrong');
+const btnCorrectEl = document.getElementById('btn-correct');
+
+// =========================================
+// COLLAPSIBLE SIDEBAR (FOCUS MODE)
+// =========================================
+toggleSidebarBtn.addEventListener('click', () => {
+    const isCollapsed = appLayoutEl.classList.toggle('sidebar-collapsed');
+    toggleSidebarBtn.setAttribute('aria-expanded', String(!isCollapsed));
+    focusModeLabelEl.textContent = isCollapsed ? 'Show Sidebar' : 'Focus Mode';
+});
+
+// =========================================
+// DAILY STUDY STREAK (LOCALSTORAGE)
+// =========================================
+function getTodayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function getYesterdayKey() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function loadStreak() {
+    const saved = JSON.parse(localStorage.getItem(STREAK_KEY)) || { count: 0, lastDate: null };
+    const today = getTodayKey();
+    const yesterday = getYesterdayKey();
+
+    if (saved.lastDate && saved.lastDate !== today && saved.lastDate !== yesterday) {
+        saved.count = 0;
+    }
+    return saved;
+}
+
+function renderStreak() {
+    const streak = loadStreak();
+    document.getElementById('streak-count').textContent = streak.count;
+}
+
+function recordStudyActivity() {
+    const streak = loadStreak();
+    const today = getTodayKey();
+    if (streak.lastDate !== today) {
+        streak.count = streak.lastDate === getYesterdayKey() ? streak.count + 1 : 1;
+        streak.lastDate = today;
+        localStorage.setItem(STREAK_KEY, JSON.stringify(streak));
+        renderStreak();
+    }
+}
+
+// =========================================
+// SESSION TIMER (AUTO-START IN STUDY MODE)
+// =========================================
+const timerDisplayEl = document.getElementById('timer-display');
+const timerToggleBtn = document.getElementById('btn-timer-toggle');
+
+function updateTimerDisplay() {
+    const mins = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+    const secs = String(timerSeconds % 60).padStart(2, '0');
+    timerDisplayEl.textContent = `${mins}:${secs}`;
+}
+
+function startTimer() {
+    if (timerInterval) return;
+    timerInterval = setInterval(() => {
+        timerSeconds++;
+        updateTimerDisplay();
+    }, 1000);
+    timerToggleBtn.textContent = '⏸';
+}
+
+function pauseTimer() {
+    if (!timerInterval) return;
+    clearInterval(timerInterval);
+    timerInterval = null;
+    timerToggleBtn.textContent = '▶';
+}
+
+timerToggleBtn.addEventListener('click', () => {
+    if (timerInterval) pauseTimer();
+    else startTimer();
+});
+
+document.getElementById('btn-timer-reset').addEventListener('click', () => {
+    pauseTimer();
+    timerSeconds = 0;
+    updateTimerDisplay();
+});
 
 // =========================================
 // NAVIGATION & VIEW SWITCHING
@@ -86,23 +203,25 @@ function navigateTo(view, subjectId = currentSubjectId, shouldShuffle = false) {
     const subjectChanged = subjectId && subjectId !== currentSubjectId;
     if (subjectId) currentSubjectId = subjectId;
     currentView = view;
+    editingCardIndex = null;
 
-    // Toggle visible section
     document.querySelectorAll('.tab-content').forEach(sec => sec.classList.remove('active'));
     document.getElementById(`${view}-section`).classList.add('active');
 
-    // Toggle topbar & Dashboard sidebar button state
     const isDashboard = view === 'dashboard';
     workspaceTopbarEl.classList.toggle('hidden', isDashboard);
     navDashboardBtn.classList.toggle('active', isDashboard);
 
-    // Highlight active mode tab inside topbar
     document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
     const activeTabBtn = document.getElementById(`tab-${view}`);
     if (activeTabBtn) activeTabBtn.classList.add('active');
 
     if (shouldShuffle || (subjectChanged && view === 'study')) {
         shuffleCards();
+    }
+
+    if (view === 'study') {
+        startTimer();
     }
 
     refreshUI();
@@ -120,6 +239,7 @@ function refreshUI() {
     populateSubjectDropdown();
 
     if (subject) {
+        activeSubjectDotEl.className = `subject-dot dot-color-${subject.color || 'blue'}`;
         activeSubjectLabelEl.textContent = subject.name;
         document.getElementById('study-heading').textContent = `${subject.name} — Study Session`;
         document.getElementById('add-heading').textContent = `Add Card to ${subject.name}`;
@@ -169,9 +289,9 @@ function renderDashboard() {
     document.getElementById('dash-stat-due').textContent = dueCards;
     document.getElementById('dash-stat-mastered').textContent = masteredCards;
 
-    // Render Subject Deck Cards
     const grid = document.getElementById('dashboard-subjects-grid');
     const deckCardsHtml = subjects.map(sub => {
+        const color = sub.color || 'blue';
         const total = sub.cards.length;
         const mastered = sub.cards.filter(c => c.level >= 3).length;
         const due = total - mastered;
@@ -179,9 +299,12 @@ function renderDashboard() {
         const isDone = total > 0 && due === 0;
 
         return `
-            <div class="subject-deck-card">
+            <div class="subject-deck-card accent-${color}">
                 <div class="deck-card-top">
-                    <h4>${escapeHtml(sub.name)}</h4>
+                    <div class="deck-title-wrap">
+                        <span class="subject-dot dot-color-${color}"></span>
+                        <h4>${escapeHtml(sub.name)}</h4>
+                    </div>
                     <span class="deck-due-tag ${isDone ? 'mastered' : ''}">
                         ${total === 0 ? 'Empty' : isDone ? '★ Mastered' : `${due} due`}
                     </span>
@@ -210,10 +333,11 @@ function renderDashboard() {
 }
 
 // =========================================
-// SIDEBAR RENDERING & SUBJECT CONTROLS
+// SIDEBAR RENDERING & COLOR-CODED SUBJECTS
 // =========================================
 function renderSidebar() {
     subjectsNavEl.innerHTML = subjects.map(sub => {
+        const color = sub.color || 'blue';
         const isExpanded = currentView !== 'dashboard' && sub.id === currentSubjectId;
         const dueCount = sub.cards.filter(c => c.level < 3).length;
         const totalCount = sub.cards.length;
@@ -222,16 +346,13 @@ function renderSidebar() {
             <div class="subject-group ${isExpanded ? 'expanded' : ''}">
                 <div class="subject-header-row">
                     <button type="button" class="subject-header-btn" onclick="openSubjectView('${sub.id}', 'study')">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-                        </svg>
+                        <span class="subject-dot dot-color-${color}"></span>
                         <span class="subject-title-text">${escapeHtml(sub.name)}</span>
                         <svg class="subject-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <polyline points="9 18 15 12 9 6"></polyline>
                         </svg>
                     </button>
-                    ${subjects.length > 1 ? `<button type="button" class="btn-delete-subject" onclick="deleteSubject('${sub.id}', event)" title="Delete subject">✕</button>` : ''}
+                    ${subjects.length > 1 ? `<button type="button" class="btn-delete-subject" onclick="deleteSubject('${sub.id}', event)" title="Delete subject" aria-label="Delete ${escapeHtml(sub.name)}">✕</button>` : ''}
                 </div>
 
                 <div class="subject-subnav">
@@ -287,11 +408,28 @@ window.deleteSubject = function(subjectId, event) {
     refreshUI();
 };
 
-// "+ New Subject" Inline Form
+// "+ New Subject" Form & Color Swatch Picker
 const newSubjectForm = document.getElementById('new-subject-form');
 const newSubjectInput = document.getElementById('new-subject-input');
 
+document.querySelectorAll('.color-swatch').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.color-swatch').forEach(s => {
+            s.classList.remove('selected');
+            s.setAttribute('aria-checked', 'false');
+        });
+        btn.classList.add('selected');
+        btn.setAttribute('aria-checked', 'true');
+        selectedNewColor = btn.dataset.color;
+    });
+});
+
 window.openNewSubjectInput = function() {
+    if (appLayoutEl.classList.contains('sidebar-collapsed')) {
+        appLayoutEl.classList.remove('sidebar-collapsed');
+        toggleSidebarBtn.setAttribute('aria-expanded', 'true');
+        focusModeLabelEl.textContent = 'Focus Mode';
+    }
     newSubjectForm.classList.remove('hidden');
     newSubjectInput.focus();
     newSubjectInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -311,7 +449,7 @@ newSubjectForm.addEventListener('submit', (e) => {
     const name = newSubjectInput.value.trim();
     if (!name) return;
 
-    const newSub = { id: 'sub-' + Date.now(), name, cards: [] };
+    const newSub = { id: 'sub-' + Date.now(), name, color: selectedNewColor, cards: [] };
     subjects.push(newSub);
     newSubjectForm.reset();
     newSubjectForm.classList.add('hidden');
@@ -340,7 +478,7 @@ document.getElementById('tab-add').addEventListener('click', () => navigateTo('a
 document.getElementById('tab-view').addEventListener('click', () => navigateTo('view', currentSubjectId, false));
 
 // =========================================
-// STUDY SESSION, FLIP, GRADING & RESET
+// STUDY SESSION, FULL KEYBOARD WORKFLOW & GRADING
 // =========================================
 function renderCurrentCard() {
     const subject = getCurrentSubject();
@@ -373,7 +511,7 @@ function renderCurrentCard() {
 
     studyControlsEl.classList.remove('hidden');
     resetControlsEl.classList.add('hidden');
-    cardHintEl.textContent = "Click card or press Spacebar to flip";
+    cardHintEl.textContent = "Click or press Spacebar to flip";
 
     const current = activeCards[currentIndex];
     qTextEl.textContent = current.question;
@@ -403,14 +541,29 @@ document.getElementById('btn-reset-deck').addEventListener('click', () => resetP
 document.getElementById('btn-reset-view').addEventListener('click', () => resetProgress(false));
 document.getElementById('sidebar-reset-btn').addEventListener('click', () => resetProgress(currentView === 'dashboard'));
 
-// 3D Flip (Click + Spacebar)
+// 3D Flip + Full Keyboard Study Controls (Space, 1/Left, 2/Right)
 flashcardEl.addEventListener('click', () => flashcardEl.classList.toggle('flipped'));
+
+function pulseButton(btn) {
+    btn.classList.add('key-pressed');
+    setTimeout(() => btn.classList.remove('key-pressed'), 160);
+}
 
 document.addEventListener('keydown', (e) => {
     const isTyping = ['TEXTAREA', 'INPUT', 'SELECT'].includes(document.activeElement.tagName);
-    if (e.code === 'Space' && currentView === 'study' && !isTyping) {
+    if (isTyping || currentView !== 'study') return;
+
+    if (e.code === 'Space') {
         e.preventDefault();
         flashcardEl.classList.toggle('flipped');
+    } else if ((e.key === '1' || e.code === 'ArrowLeft') && activeCards.length > 0) {
+        e.preventDefault();
+        pulseButton(btnWrongEl);
+        handleWrong();
+    } else if ((e.key === '2' || e.code === 'ArrowRight') && activeCards.length > 0) {
+        e.preventDefault();
+        pulseButton(btnCorrectEl);
+        handleCorrect();
     }
 });
 
@@ -464,21 +617,26 @@ function launchConfetti() {
     }
 }
 
-document.getElementById('btn-correct').addEventListener('click', () => {
+function handleCorrect() {
     if (activeCards.length === 0) return;
+    recordStudyActivity();
     const card = activeCards[currentIndex];
     card.level = Math.min(3, card.level + 1);
     const wasMastered = card.level >= 3;
     showFeedbackToast(wasMastered ? 'mastered' : 'correct');
     advanceQueue(wasMastered);
-});
+}
 
-document.getElementById('btn-wrong').addEventListener('click', () => {
+function handleWrong() {
     if (activeCards.length === 0) return;
+    recordStudyActivity();
     activeCards[currentIndex].level = 1;
     showFeedbackToast('wrong');
     advanceQueue(false);
-});
+}
+
+btnCorrectEl.addEventListener('click', handleCorrect);
+btnWrongEl.addEventListener('click', handleWrong);
 
 function advanceQueue(cardRemoved) {
     const subject = getCurrentSubject();
@@ -486,6 +644,7 @@ function advanceQueue(cardRemoved) {
 
     if (activeCards.length === 0) {
         currentIndex = 0;
+        pauseTimer();
         launchConfetti();
     } else if (!cardRemoved) {
         currentIndex = (currentIndex + 1) % activeCards.length;
@@ -497,7 +656,7 @@ function advanceQueue(cardRemoved) {
 }
 
 // =========================================
-// ADD CARD FORM & VIEW ALL CARDS GRID
+// ADD CARD FORM
 // =========================================
 function populateSubjectDropdown() {
     const select = document.getElementById('card-subject-select');
@@ -525,10 +684,57 @@ document.getElementById('add-card-form').addEventListener('submit', (e) => {
     setTimeout(() => feedback.classList.add('hidden'), 2500);
 });
 
-window.deleteCard = function(index) {
+// =========================================
+// ALL CARDS: SEARCH, LEVEL FILTER & INLINE EDIT
+// =========================================
+document.getElementById('cards-search').addEventListener('input', (e) => {
+    searchQuery = e.target.value.trim().toLowerCase();
+    renderAllCardsList();
+});
+
+document.querySelectorAll('.filter-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+        document.querySelectorAll('.filter-pill').forEach(p => {
+            p.classList.remove('active');
+            p.setAttribute('aria-pressed', 'false');
+        });
+        pill.classList.add('active');
+        pill.setAttribute('aria-pressed', 'true');
+        levelFilter = pill.dataset.filter;
+        renderAllCardsList();
+    });
+});
+
+window.startEditCard = function(origIdx) {
+    editingCardIndex = origIdx;
+    renderAllCardsList();
+};
+
+window.cancelEditCard = function() {
+    editingCardIndex = null;
+    renderAllCardsList();
+};
+
+window.saveEditCard = function(event, origIdx) {
+    event.preventDefault();
+    const subject = getCurrentSubject();
+    if (!subject || !subject.cards[origIdx]) return;
+
+    const newQ = document.getElementById(`edit-q-${origIdx}`).value.trim();
+    const newA = document.getElementById(`edit-a-${origIdx}`).value.trim();
+    const newL = parseInt(document.getElementById(`edit-l-${origIdx}`).value, 10);
+    if (!newQ || !newA) return;
+
+    subject.cards[origIdx] = { question: newQ, answer: newA, level: newL };
+    editingCardIndex = null;
+    refreshUI();
+};
+
+window.deleteCard = function(origIdx) {
     const subject = getCurrentSubject();
     if (!subject) return;
-    subject.cards.splice(index, 1);
+    subject.cards.splice(origIdx, 1);
+    if (editingCardIndex === origIdx) editingCardIndex = null;
     refreshUI();
 };
 
@@ -542,22 +748,69 @@ function renderAllCardsList() {
         return;
     }
 
-    grid.innerHTML = cards.map((c, idx) => `
-        <div class="list-card">
-            <div class="list-card-header">
-                <strong>Card #${idx + 1}</strong>
-                <div class="list-card-actions">
-                    <span class="list-badge level-${c.level}">
-                        ${c.level >= 3 ? '★ Mastered' : `Level ${c.level}`}
-                    </span>
-                    <button class="btn-delete-card" type="button" onclick="deleteCard(${idx})" title="Delete card">✕</button>
+    // Preserve original index before filtering so Edit/Delete target the exact card
+    const filtered = cards
+        .map((c, origIdx) => ({ ...c, origIdx }))
+        .filter(c => {
+            const matchesLevel = levelFilter === 'all' || String(c.level) === levelFilter;
+            const matchesSearch = !searchQuery ||
+                c.question.toLowerCase().includes(searchQuery) ||
+                c.answer.toLowerCase().includes(searchQuery);
+            return matchesLevel && matchesSearch;
+        });
+
+    if (filtered.length === 0) {
+        grid.innerHTML = `<p class="subtitle">No cards match your current search or filter.</p>`;
+        return;
+    }
+
+    grid.innerHTML = filtered.map(c => {
+        if (editingCardIndex === c.origIdx) {
+            return `
+                <div class="list-card editing">
+                    <div class="list-card-header">
+                        <strong>Editing Card #${c.origIdx + 1}</strong>
+                    </div>
+                    <form class="inline-edit-form" onsubmit="saveEditCard(event, ${c.origIdx})">
+                        <label for="edit-q-${c.origIdx}">Question</label>
+                        <textarea id="edit-q-${c.origIdx}" rows="2" required>${escapeHtml(c.question)}</textarea>
+                        <label for="edit-a-${c.origIdx}">Answer</label>
+                        <textarea id="edit-a-${c.origIdx}" rows="2" required>${escapeHtml(c.answer)}</textarea>
+                        <label for="edit-l-${c.origIdx}">Mastery Level</label>
+                        <select id="edit-l-${c.origIdx}">
+                            <option value="1" ${c.level === 1 ? 'selected' : ''}>Level 1 — Learning</option>
+                            <option value="2" ${c.level === 2 ? 'selected' : ''}>Level 2 — Practicing</option>
+                            <option value="3" ${c.level >= 3 ? 'selected' : ''}>Level 3 — Mastered</option>
+                        </select>
+                        <div class="inline-edit-actions">
+                            <button type="submit" class="btn-inline-save">Save</button>
+                            <button type="button" class="btn-inline-cancel" onclick="cancelEditCard()">Cancel</button>
+                        </div>
+                    </form>
                 </div>
+            `;
+        }
+
+        return `
+            <div class="list-card">
+                <div class="list-card-header">
+                    <strong>Card #${c.origIdx + 1}</strong>
+                    <div class="list-card-actions">
+                        <span class="list-badge level-${c.level}">
+                            ${c.level >= 3 ? '★ Mastered' : `Level ${c.level}`}
+                        </span>
+                        <button class="btn-edit-card" type="button" onclick="startEditCard(${c.origIdx})" title="Edit card" aria-label="Edit card ${c.origIdx + 1}">✏️</button>
+                        <button class="btn-delete-card" type="button" onclick="deleteCard(${c.origIdx})" title="Delete card" aria-label="Delete card ${c.origIdx + 1}">✕</button>
+                    </div>
+                </div>
+                <p><strong>Q:</strong> ${escapeHtml(c.question)}</p>
+                <p><strong>A:</strong> ${escapeHtml(c.answer)}</p>
             </div>
-            <p><strong>Q:</strong> ${escapeHtml(c.question)}</p>
-            <p><strong>A:</strong> ${escapeHtml(c.answer)}</p>
-        </div>
-    `).join('');
+        `;
+    }).join('');
 }
 
-// Launch App on the Dashboard
+// Launch App
+renderStreak();
+updateTimerDisplay();
 navigateTo('dashboard', currentSubjectId, false);
