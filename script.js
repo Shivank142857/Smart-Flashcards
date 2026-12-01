@@ -1,7 +1,3 @@
-// Wipe out any old stored questions from previous versions
-localStorage.removeItem('flashcards');
-localStorage.removeItem('flashcards_deck_v2');
-
 const STORAGE_KEY = 'flashcards_subjects_v3';
 
 const defaultSubjects = [
@@ -25,19 +21,53 @@ const defaultSubjects = [
     }
 ];
 
-// App State Management
-let subjects = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultSubjects;
+// App State
+let subjects = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(defaultSubjects);
 let currentSubjectId = subjects[0]?.id || null;
-let currentTab = 'study'; // 'study' | 'add' | 'view'
+let currentView = 'dashboard'; // 'dashboard' | 'study' | 'add' | 'view'
 let activeCards = [];
 let currentIndex = 0;
 
-// Helper to get the currently selected subject object
+// Helpers
 function getCurrentSubject() {
     return subjects.find(s => s.id === currentSubjectId) || subjects[0];
 }
 
-// DOM Element References
+function saveSubjects() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(subjects));
+}
+
+function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+}
+
+function shuffleCards(subject = getCurrentSubject()) {
+    if (!subject || subject.cards.length <= 1) return;
+    const cards = subject.cards;
+    for (let i = cards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cards[i], cards[j]] = [cards[j], cards[i]];
+    }
+}
+
+// DOM References
+const navDashboardBtn = document.getElementById('nav-dashboard');
+const subjectsNavEl = document.getElementById('subjects-nav');
+const sidebarDeckTitleEl = document.getElementById('sidebar-deck-title');
+const sidebarPercentEl = document.getElementById('sidebar-percent');
+const sidebarProgressFillEl = document.getElementById('sidebar-progress-fill');
+const sidebarResetLabelEl = document.getElementById('sidebar-reset-label');
+const countLvl1El = document.getElementById('count-lvl1');
+const countLvl2El = document.getElementById('count-lvl2');
+const countLvl3El = document.getElementById('count-lvl3');
+
+const workspaceTopbarEl = document.getElementById('workspace-topbar');
+const activeSubjectLabelEl = document.getElementById('active-subject-label');
+const tabBadgeDueEl = document.getElementById('tab-badge-due');
+const tabBadgeTotalEl = document.getElementById('tab-badge-total');
+
 const flashcardEl = document.getElementById('flashcard');
 const qTextEl = document.getElementById('card-question-text');
 const aTextEl = document.getElementById('card-answer-text');
@@ -46,39 +76,157 @@ const cardHintEl = document.getElementById('card-hint');
 const counterEl = document.getElementById('card-counter');
 const scoreEl = document.getElementById('mastery-score');
 const progressFillEl = document.getElementById('progress-fill');
-
 const studyControlsEl = document.getElementById('study-controls');
 const resetControlsEl = document.getElementById('reset-controls');
 
-// Sidebar Stats & Subject Navigation
-const subjectsNavEl = document.getElementById('subjects-nav');
-const sidebarDeckTitleEl = document.getElementById('sidebar-deck-title');
-const sidebarPercentEl = document.getElementById('sidebar-percent');
-const sidebarProgressFillEl = document.getElementById('sidebar-progress-fill');
-const countLvl1El = document.getElementById('count-lvl1');
-const countLvl2El = document.getElementById('count-lvl2');
-const countLvl3El = document.getElementById('count-lvl3');
+// =========================================
+// NAVIGATION & VIEW SWITCHING
+// =========================================
+function navigateTo(view, subjectId = currentSubjectId, shouldShuffle = false) {
+    const subjectChanged = subjectId && subjectId !== currentSubjectId;
+    if (subjectId) currentSubjectId = subjectId;
+    currentView = view;
 
-function saveSubjects() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(subjects));
+    // Toggle visible section
+    document.querySelectorAll('.tab-content').forEach(sec => sec.classList.remove('active'));
+    document.getElementById(`${view}-section`).classList.add('active');
+
+    // Toggle topbar & Dashboard sidebar button state
+    const isDashboard = view === 'dashboard';
+    workspaceTopbarEl.classList.toggle('hidden', isDashboard);
+    navDashboardBtn.classList.toggle('active', isDashboard);
+
+    // Highlight active mode tab inside topbar
+    document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+    const activeTabBtn = document.getElementById(`tab-${view}`);
+    if (activeTabBtn) activeTabBtn.classList.add('active');
+
+    if (shouldShuffle || (subjectChanged && view === 'study')) {
+        shuffleCards();
+    }
+
+    refreshUI();
 }
 
-// Render Gemini-style Sidebar Subjects + Nested 3 Sub-headings
+function refreshUI() {
+    saveSubjects();
+    const subject = getCurrentSubject();
+    activeCards = subject ? subject.cards.filter(c => c.level < 3) : [];
+    if (currentIndex >= activeCards.length) currentIndex = 0;
+
+    renderSidebar();
+    renderDashboard();
+    updateSidebarMastery();
+    populateSubjectDropdown();
+
+    if (subject) {
+        activeSubjectLabelEl.textContent = subject.name;
+        document.getElementById('study-heading').textContent = `${subject.name} — Study Session`;
+        document.getElementById('add-heading').textContent = `Add Card to ${subject.name}`;
+        document.getElementById('view-heading').textContent = `${subject.name} — All Cards`;
+
+        const dueCount = activeCards.length;
+        const totalCount = subject.cards.length;
+        tabBadgeDueEl.textContent = dueCount;
+        tabBadgeTotalEl.textContent = totalCount;
+
+        const mastered = subject.cards.filter(c => c.level >= 3).length;
+        const pct = totalCount ? Math.round((mastered / totalCount) * 100) : 0;
+        scoreEl.textContent = `Mastered: ${pct}%`;
+        progressFillEl.style.width = `${pct}%`;
+    }
+
+    renderCurrentCard();
+    renderAllCardsList();
+}
+
+// =========================================
+// DASHBOARD RENDERING
+// =========================================
+function getGreeting() {
+    const hour = new Date().getHours();
+    if (hour < 12) return "Good morning! Ready to study?";
+    if (hour < 18) return "Good afternoon! Keep the momentum going.";
+    return "Good evening! Time for a quick recall session.";
+}
+
+function renderDashboard() {
+    const allCards = subjects.flatMap(s => s.cards);
+    const totalSubjects = subjects.length;
+    const totalCards = allCards.length;
+    const masteredCards = allCards.filter(c => c.level >= 3).length;
+    const dueCards = totalCards - masteredCards;
+    const overallPct = totalCards ? Math.round((masteredCards / totalCards) * 100) : 0;
+
+    document.getElementById('hero-greeting').textContent = getGreeting();
+    document.getElementById('hero-subtitle').textContent = dueCards > 0
+        ? `You have ${dueCards} card${dueCards === 1 ? '' : 's'} due across ${totalSubjects} subject${totalSubjects === 1 ? '' : 's'}.`
+        : "All decks are 100% mastered! Add new cards or reset a deck to keep sharp.";
+    document.getElementById('hero-mastery-ring').textContent = `${overallPct}%`;
+
+    document.getElementById('dash-stat-subjects').textContent = totalSubjects;
+    document.getElementById('dash-stat-cards').textContent = totalCards;
+    document.getElementById('dash-stat-due').textContent = dueCards;
+    document.getElementById('dash-stat-mastered').textContent = masteredCards;
+
+    // Render Subject Deck Cards
+    const grid = document.getElementById('dashboard-subjects-grid');
+    const deckCardsHtml = subjects.map(sub => {
+        const total = sub.cards.length;
+        const mastered = sub.cards.filter(c => c.level >= 3).length;
+        const due = total - mastered;
+        const pct = total ? Math.round((mastered / total) * 100) : 0;
+        const isDone = total > 0 && due === 0;
+
+        return `
+            <div class="subject-deck-card">
+                <div class="deck-card-top">
+                    <h4>${escapeHtml(sub.name)}</h4>
+                    <span class="deck-due-tag ${isDone ? 'mastered' : ''}">
+                        ${total === 0 ? 'Empty' : isDone ? '★ Mastered' : `${due} due`}
+                    </span>
+                </div>
+                <div class="deck-card-meta">
+                    <span>${total} card${total === 1 ? '' : 's'}</span>
+                    <span>${pct}% mastered</span>
+                </div>
+                <div class="deck-card-bar">
+                    <div class="deck-card-bar-fill" style="width: ${pct}%"></div>
+                </div>
+                <div class="deck-card-actions">
+                    <button class="btn-deck-study" type="button" onclick="openSubjectView('${sub.id}', 'study')">▶ Study</button>
+                    <button class="btn-deck-view" type="button" onclick="openSubjectView('${sub.id}', 'view')">View Cards</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    grid.innerHTML = deckCardsHtml + `
+        <button class="subject-add-tile" type="button" onclick="openNewSubjectInput()">
+            <span>＋</span>
+            <strong>Create New Subject</strong>
+        </button>
+    `;
+}
+
+// =========================================
+// SIDEBAR RENDERING & SUBJECT CONTROLS
+// =========================================
 function renderSidebar() {
     subjectsNavEl.innerHTML = subjects.map(sub => {
-        const isExpanded = sub.id === currentSubjectId;
+        const isExpanded = currentView !== 'dashboard' && sub.id === currentSubjectId;
         const dueCount = sub.cards.filter(c => c.level < 3).length;
         const totalCount = sub.cards.length;
 
         return `
             <div class="subject-group ${isExpanded ? 'expanded' : ''}">
                 <div class="subject-header-row">
-                    <button type="button" class="subject-header-btn" onclick="selectSubject('${sub.id}')">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <button type="button" class="subject-header-btn" onclick="openSubjectView('${sub.id}', 'study')">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
                             <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
                         </svg>
-                        <span class="subject-title-text">${sub.name}</span>
+                        <span class="subject-title-text">${escapeHtml(sub.name)}</span>
                         <svg class="subject-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <polyline points="9 18 15 12 9 6"></polyline>
                         </svg>
@@ -87,14 +235,14 @@ function renderSidebar() {
                 </div>
 
                 <div class="subject-subnav">
-                    <button type="button" class="subnav-btn ${isExpanded && currentTab === 'study' ? 'active' : ''}" onclick="switchSubjectTab('${sub.id}', 'study')">
+                    <button type="button" class="subnav-btn ${isExpanded && currentView === 'study' ? 'active' : ''}" onclick="openSubjectView('${sub.id}', 'study')">
                         <span>Study Session</span>
                         <span class="nav-pill">${dueCount}</span>
                     </button>
-                    <button type="button" class="subnav-btn ${isExpanded && currentTab === 'add' ? 'active' : ''}" onclick="switchSubjectTab('${sub.id}', 'add')">
+                    <button type="button" class="subnav-btn ${isExpanded && currentView === 'add' ? 'active' : ''}" onclick="openSubjectView('${sub.id}', 'add')">
                         <span>Add New Card</span>
                     </button>
-                    <button type="button" class="subnav-btn ${isExpanded && currentTab === 'view' ? 'active' : ''}" onclick="switchSubjectTab('${sub.id}', 'view')">
+                    <button type="button" class="subnav-btn ${isExpanded && currentView === 'view' ? 'active' : ''}" onclick="openSubjectView('${sub.id}', 'view')">
                         <span>All Cards</span>
                         <span class="nav-pill muted">${totalCount}</span>
                     </button>
@@ -104,31 +252,29 @@ function renderSidebar() {
     }).join('');
 }
 
-window.selectSubject = function(subjectId) {
-    if (currentSubjectId !== subjectId) {
-        currentSubjectId = subjectId;
-        currentTab = 'study';
-        shuffleCards();
-        initSession();
-    } else {
-        switchSubjectTab(subjectId, 'study');
-    }
-};
+function updateSidebarMastery() {
+    const isDashboard = currentView === 'dashboard';
+    const subject = getCurrentSubject();
+    const cards = isDashboard ? subjects.flatMap(s => s.cards) : (subject ? subject.cards : []);
 
-window.switchSubjectTab = function(subjectId, tabName) {
-    const subjectChanged = currentSubjectId !== subjectId;
-    currentSubjectId = subjectId;
-    currentTab = tabName;
+    const lvl1 = cards.filter(c => c.level === 1).length;
+    const lvl2 = cards.filter(c => c.level === 2).length;
+    const lvl3 = cards.filter(c => c.level >= 3).length;
+    const pct = cards.length ? Math.round((lvl3 / cards.length) * 100) : 0;
 
-    document.querySelectorAll('.tab-content').forEach(sec => sec.classList.remove('active'));
-    document.getElementById(`${tabName}-section`).classList.add('active');
+    sidebarDeckTitleEl.textContent = isDashboard ? 'Overall Mastery' : `${subject.name} Mastery`;
+    sidebarResetLabelEl.textContent = isDashboard ? 'Reset All Progress' : 'Reset Subject Progress';
+    sidebarPercentEl.textContent = `${pct}%`;
+    sidebarProgressFillEl.style.width = `${pct}%`;
 
-    if (subjectChanged) {
-        shuffleCards();
-        initSession();
-    } else {
-        renderSidebar();
-    }
+    countLvl1El.textContent = lvl1;
+    countLvl2El.textContent = lvl2;
+    countLvl3El.textContent = lvl3;
+}
+
+window.openSubjectView = function(subjectId, view) {
+    currentIndex = 0;
+    navigateTo(view, subjectId, view === 'study');
 };
 
 window.deleteSubject = function(subjectId, event) {
@@ -137,20 +283,23 @@ window.deleteSubject = function(subjectId, event) {
     subjects = subjects.filter(s => s.id !== subjectId);
     if (currentSubjectId === subjectId) {
         currentSubjectId = subjects[0].id;
-        currentTab = 'study';
     }
-    initSession();
+    refreshUI();
 };
 
-// "+ New subject" Inline Form Controls
-const addSubjectBtn = document.getElementById('btn-add-subject');
+// "+ New Subject" Inline Form
 const newSubjectForm = document.getElementById('new-subject-form');
 const newSubjectInput = document.getElementById('new-subject-input');
 
-addSubjectBtn.addEventListener('click', () => {
+window.openNewSubjectInput = function() {
     newSubjectForm.classList.remove('hidden');
     newSubjectInput.focus();
-});
+    newSubjectInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
+
+document.getElementById('btn-add-subject').addEventListener('click', openNewSubjectInput);
+document.getElementById('btn-hero-new-subject').addEventListener('click', openNewSubjectInput);
+document.getElementById('qa-add-subject').addEventListener('click', openNewSubjectInput);
 
 document.getElementById('btn-cancel-subject').addEventListener('click', () => {
     newSubjectForm.classList.add('hidden');
@@ -162,51 +311,45 @@ newSubjectForm.addEventListener('submit', (e) => {
     const name = newSubjectInput.value.trim();
     if (!name) return;
 
-    const newSub = {
-        id: 'sub-' + Date.now(),
-        name,
-        cards: []
-    };
-
+    const newSub = { id: 'sub-' + Date.now(), name, cards: [] };
     subjects.push(newSub);
-    currentSubjectId = newSub.id;
     newSubjectForm.reset();
     newSubjectForm.classList.add('hidden');
 
-    // Automatically open "Add New Card" for the brand-new empty subject
-    switchSubjectTab(newSub.id, 'add');
-    initSession();
+    navigateTo('add', newSub.id, false);
+    document.getElementById('new-question').focus();
 });
 
-// Initialize Active Subject Session
-function initSession() {
-    const subject = getCurrentSubject();
-    if (!subject) return;
-
-    saveSubjects();
-    activeCards = subject.cards.filter(c => c.level < 3);
-    currentIndex = 0;
-
-    // Update section titles to reflect active subject
-    document.querySelector('#study-section h2').textContent = `${subject.name} — Study Session`;
-    document.querySelector('#add-section h2').textContent = `Add Card to ${subject.name}`;
-    document.querySelector('#view-section h2').textContent = `${subject.name} — All Cards`;
-
-    renderSidebar();
-    updateProgress();
-    renderCurrentCard();
-    renderAllCardsList();
+// Dashboard Quick Actions & Topbar Navigation
+function getBestSubjectToStudy() {
+    const withDue = subjects.find(s => s.cards.some(c => c.level < 3));
+    return (withDue || subjects[0])?.id;
 }
 
+navDashboardBtn.addEventListener('click', () => navigateTo('dashboard'));
+document.getElementById('brand-home').addEventListener('click', () => navigateTo('dashboard'));
+document.getElementById('btn-back-dashboard').addEventListener('click', () => navigateTo('dashboard'));
+
+document.getElementById('btn-hero-study').addEventListener('click', () => navigateTo('study', getBestSubjectToStudy(), true));
+document.getElementById('qa-study').addEventListener('click', () => navigateTo('study', getBestSubjectToStudy(), true));
+document.getElementById('qa-add-card').addEventListener('click', () => navigateTo('add', currentSubjectId, false));
+document.getElementById('qa-view-cards').addEventListener('click', () => navigateTo('view', currentSubjectId, false));
+
+document.getElementById('tab-study').addEventListener('click', () => navigateTo('study', currentSubjectId, false));
+document.getElementById('tab-add').addEventListener('click', () => navigateTo('add', currentSubjectId, false));
+document.getElementById('tab-view').addEventListener('click', () => navigateTo('view', currentSubjectId, false));
+
+// =========================================
+// STUDY SESSION, FLIP, GRADING & RESET
+// =========================================
 function renderCurrentCard() {
     const subject = getCurrentSubject();
     const cards = subject ? subject.cards : [];
     flashcardEl.classList.remove('flipped');
 
-    // Empty deck edge case
-    if (cards.length === 0) {
-        qTextEl.textContent = `📭 ${subject.name} Has No Cards Yet`;
-        aTextEl.textContent = "Click 'Add New Card' under this subject in the sidebar to create your first flashcard!";
+    if (!subject || cards.length === 0) {
+        qTextEl.textContent = `📭 ${subject ? subject.name : 'This Subject'} Has No Cards Yet`;
+        aTextEl.textContent = "Click 'Add Card' above to create your first flashcard for this subject!";
         levelBadgeEl.textContent = "Empty";
         levelBadgeEl.className = "badge level-1";
         cardHintEl.textContent = "No cards available";
@@ -216,22 +359,18 @@ function renderCurrentCard() {
         return;
     }
 
-    // Check if all cards are mastered
     if (activeCards.length === 0) {
-        qTextEl.textContent = `🎉 Unstoppable! Every ${subject.name} Card Mastered!`;
-        aTextEl.textContent = "You crushed the entire deck. Hit reset below whenever you're ready for another round!";
+        qTextEl.textContent = `🎉 Every ${subject.name} Card Mastered!`;
+        aTextEl.textContent = "You crushed the entire deck. Reset below whenever you're ready for another round!";
         levelBadgeEl.textContent = "100% Mastered";
         levelBadgeEl.className = "badge level-3";
         cardHintEl.textContent = "Deck Complete";
         counterEl.textContent = "0 cards remaining";
-
-        // Show Celebration/Reset box instead of rating buttons
         studyControlsEl.classList.add('hidden');
         resetControlsEl.classList.remove('hidden');
         return;
     }
 
-    // Active study state
     studyControlsEl.classList.remove('hidden');
     resetControlsEl.classList.add('hidden');
     cardHintEl.textContent = "Click card or press Spacebar to flip";
@@ -244,99 +383,63 @@ function renderCurrentCard() {
     counterEl.textContent = `Card ${currentIndex + 1} of ${activeCards.length}`;
 }
 
-function updateProgress() {
-    const subject = getCurrentSubject();
-    const cards = subject ? subject.cards : [];
-
-    const lvl1Count = cards.filter(c => c.level === 1).length;
-    const lvl2Count = cards.filter(c => c.level === 2).length;
-    const lvl3Count = cards.filter(c => c.level >= 3).length;
-
-    const percentage = cards.length ? Math.round((lvl3Count / cards.length) * 100) : 0;
-
-    // Main study progress bar
-    scoreEl.textContent = `Mastered: ${percentage}%`;
-    progressFillEl.style.width = `${percentage}%`;
-
-    // Sidebar mastery card
-    sidebarDeckTitleEl.textContent = `${subject.name} Mastery`;
-    sidebarPercentEl.textContent = `${percentage}%`;
-    sidebarProgressFillEl.style.width = `${percentage}%`;
-
-    countLvl1El.textContent = lvl1Count;
-    countLvl2El.textContent = lvl2Count;
-    countLvl3El.textContent = lvl3Count;
+function resetProgress(resetAllSubjects = false) {
+    if (resetAllSubjects) {
+        subjects.forEach(s => {
+            s.cards.forEach(c => { c.level = 1; });
+            shuffleCards(s);
+        });
+    } else {
+        const subject = getCurrentSubject();
+        if (!subject || subject.cards.length === 0) return;
+        subject.cards.forEach(c => { c.level = 1; });
+        shuffleCards(subject);
+    }
+    currentIndex = 0;
+    refreshUI();
 }
 
-// Reset All Cards in Current Subject back to Level 1 & Auto-Shuffle (Teammate's feature)
-function resetDeckProgress() {
-    const subject = getCurrentSubject();
-    if (!subject || subject.cards.length === 0) return;
-    subject.cards.forEach(card => {
-        card.level = 1;
-    });
-    shuffleCards();
-    initSession();
-}
+document.getElementById('btn-reset-deck').addEventListener('click', () => resetProgress(false));
+document.getElementById('btn-reset-view').addEventListener('click', () => resetProgress(false));
+document.getElementById('sidebar-reset-btn').addEventListener('click', () => resetProgress(currentView === 'dashboard'));
 
-document.getElementById('btn-reset-deck').addEventListener('click', resetDeckProgress);
-document.getElementById('btn-reset-view').addEventListener('click', resetDeckProgress);
-document.getElementById('sidebar-reset-btn').addEventListener('click', resetDeckProgress);
-
-// 3D Card Flip Event Listeners (Click + Spacebar)
-flashcardEl.addEventListener('click', () => {
-    flashcardEl.classList.toggle('flipped');
-});
+// 3D Flip (Click + Spacebar)
+flashcardEl.addEventListener('click', () => flashcardEl.classList.toggle('flipped'));
 
 document.addEventListener('keydown', (e) => {
-    const isStudyActive = document.getElementById('study-section').classList.contains('active');
     const isTyping = ['TEXTAREA', 'INPUT', 'SELECT'].includes(document.activeElement.tagName);
-
-    if (e.code === 'Space' && isStudyActive && !isTyping) {
+    if (e.code === 'Space' && currentView === 'study' && !isTyping) {
         e.preventDefault();
         flashcardEl.classList.toggle('flipped');
     }
 });
 
-// Motivational Toast Helper
+// Feedback Toasts & Confetti
 let toastTimer = null;
-
-const correctMessages = [
-    { icon: "🔥", title: "Spot On!", msg: "Sharp recall! Moving up to Level 2." },
-    { icon: "⚡", title: "Nailed It!", msg: "Your memory is locking this in—keep going!" },
-    { icon: "🚀", title: "Boom! Correct!", msg: "One step closer to total mastery." }
-];
-
-const masteredMessages = [
-    { icon: "🌟", title: "Card Mastered!", msg: "Level 3 reached! Removed from your review queue." },
-    { icon: "👑", title: "Locked In!", msg: "You own this concept now. Onto the next!" }
-];
-
-const encourageMessages = [
-    { icon: "💡", title: "Good Catch!", msg: "Struggling is how your brain builds stronger links. You'll get it next round!" },
-    { icon: "🧠", title: "Keep Pushing!", msg: "Every miss highlights what to focus on. Take a breath and tackle the next one!" },
-    { icon: "🌱", title: "Progress, Not Perfection!", msg: "Reset to Level 1 so you can master it cleanly later." }
-];
+const toastPools = {
+    correct: [
+        { icon: "🔥", title: "Spot On!", msg: "Sharp recall! Moving up to Level 2." },
+        { icon: "⚡", title: "Nailed It!", msg: "Your memory is locking this in—keep going!" },
+        { icon: "🚀", title: "Boom! Correct!", msg: "One step closer to total mastery." }
+    ],
+    mastered: [
+        { icon: "🌟", title: "Card Mastered!", msg: "Level 3 reached! Removed from your active queue." },
+        { icon: "👑", title: "Locked In!", msg: "You own this concept now. Onto the next!" }
+    ],
+    wrong: [
+        { icon: "💡", title: "Good Catch!", msg: "Reset to Level 1 so you'll nail it on the next pass." },
+        { icon: "🧠", title: "Keep Pushing!", msg: "Every miss strengthens recall for the next round." }
+    ]
+};
 
 function showFeedbackToast(type) {
     const toast = document.getElementById('feedback-toast');
-    if (!toast) return;
-
-    const iconEl = document.getElementById('toast-icon');
-    const titleEl = document.getElementById('toast-title');
-    const msgEl = document.getElementById('toast-msg');
-
-    const pool = type === 'mastered'
-        ? masteredMessages
-        : type === 'correct'
-            ? correctMessages
-            : encourageMessages;
-
+    const pool = toastPools[type];
     const pick = pool[Math.floor(Math.random() * pool.length)];
 
-    iconEl.textContent = pick.icon;
-    titleEl.textContent = pick.title;
-    msgEl.textContent = pick.msg;
+    document.getElementById('toast-icon').textContent = pick.icon;
+    document.getElementById('toast-title').textContent = pick.title;
+    document.getElementById('toast-msg').textContent = pick.msg;
 
     toast.className = 'feedback-toast';
     toast.classList.add(
@@ -345,9 +448,7 @@ function showFeedbackToast(type) {
     );
 
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-        toast.classList.add('hidden');
-    }, 2600);
+    toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
 }
 
 function launchConfetti() {
@@ -363,31 +464,23 @@ function launchConfetti() {
     }
 }
 
-// Study Rating Buttons
 document.getElementById('btn-correct').addEventListener('click', () => {
     if (activeCards.length === 0) return;
-
-    const currentCard = activeCards[currentIndex];
-    currentCard.level = Math.min(3, currentCard.level + 1);
-    const wasMastered = currentCard.level >= 3;
-
-    saveSubjects();
+    const card = activeCards[currentIndex];
+    card.level = Math.min(3, card.level + 1);
+    const wasMastered = card.level >= 3;
     showFeedbackToast(wasMastered ? 'mastered' : 'correct');
-    nextCard(wasMastered);
+    advanceQueue(wasMastered);
 });
 
 document.getElementById('btn-wrong').addEventListener('click', () => {
     if (activeCards.length === 0) return;
-
-    const currentCard = activeCards[currentIndex];
-    currentCard.level = 1;
-
-    saveSubjects();
+    activeCards[currentIndex].level = 1;
     showFeedbackToast('wrong');
-    nextCard(false);
+    advanceQueue(false);
 });
 
-function nextCard(cardRemoved = false) {
+function advanceQueue(cardRemoved) {
     const subject = getCurrentSubject();
     activeCards = subject.cards.filter(c => c.level < 3);
 
@@ -395,51 +488,57 @@ function nextCard(cardRemoved = false) {
         currentIndex = 0;
         launchConfetti();
     } else if (!cardRemoved) {
-        // Move to the next card in the queue, wrapping around at the end
         currentIndex = (currentIndex + 1) % activeCards.length;
     } else if (currentIndex >= activeCards.length) {
-        // If the last card in the list was mastered, wrap back to the first
         currentIndex = 0;
     }
 
-    renderSidebar();
-    updateProgress();
-    renderCurrentCard();
-    renderAllCardsList();
+    refreshUI();
 }
 
-// Form Submission (Add Card)
+// =========================================
+// ADD CARD FORM & VIEW ALL CARDS GRID
+// =========================================
+function populateSubjectDropdown() {
+    const select = document.getElementById('card-subject-select');
+    select.innerHTML = subjects.map(s =>
+        `<option value="${s.id}" ${s.id === currentSubjectId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`
+    ).join('');
+}
+
 document.getElementById('add-card-form').addEventListener('submit', (e) => {
     e.preventDefault();
-    const subject = getCurrentSubject();
+    const targetId = document.getElementById('card-subject-select').value;
+    const targetSubject = subjects.find(s => s.id === targetId) || getCurrentSubject();
     const q = document.getElementById('new-question').value.trim();
     const a = document.getElementById('new-answer').value.trim();
-    const l = parseInt(document.getElementById('initial-level').value);
+    const l = parseInt(document.getElementById('initial-level').value, 10);
 
-    subject.cards.push({ question: q, answer: a, level: l });
+    targetSubject.cards.push({ question: q, answer: a, level: l });
+    currentSubjectId = targetSubject.id;
     e.target.reset();
-    initSession();
+    refreshUI();
 
     const feedback = document.getElementById('form-feedback');
+    feedback.textContent = `✅ Card added to ${targetSubject.name}!`;
     feedback.classList.remove('hidden');
     setTimeout(() => feedback.classList.add('hidden'), 2500);
 });
 
-// Delete individual card from All Cards view
 window.deleteCard = function(index) {
     const subject = getCurrentSubject();
+    if (!subject) return;
     subject.cards.splice(index, 1);
-    initSession();
+    refreshUI();
 };
 
-// View All Cards List Generator
 function renderAllCardsList() {
     const subject = getCurrentSubject();
     const cards = subject ? subject.cards : [];
     const grid = document.getElementById('cards-grid');
 
     if (cards.length === 0) {
-        grid.innerHTML = `<p class="subtitle">No flashcards in ${subject.name} yet.</p>`;
+        grid.innerHTML = `<p class="subtitle">No flashcards in ${subject ? escapeHtml(subject.name) : 'this subject'} yet.</p>`;
         return;
     }
 
@@ -451,64 +550,14 @@ function renderAllCardsList() {
                     <span class="list-badge level-${c.level}">
                         ${c.level >= 3 ? '★ Mastered' : `Level ${c.level}`}
                     </span>
-                    <button class="btn-delete-card" onclick="deleteCard(${idx})" title="Delete card">✕</button>
+                    <button class="btn-delete-card" type="button" onclick="deleteCard(${idx})" title="Delete card">✕</button>
                 </div>
             </div>
-            <p><strong>Q:</strong> ${c.question}</p>
-            <p><strong>A:</strong> ${c.answer}</p>
+            <p><strong>Q:</strong> ${escapeHtml(c.question)}</p>
+            <p><strong>A:</strong> ${escapeHtml(c.answer)}</p>
         </div>
     `).join('');
 }
 
-// Shuffle Deck (Fisher-Yates Algorithm — Teammate's helper)
-function shuffleCards() {
-    const subject = getCurrentSubject();
-    if (!subject || subject.cards.length <= 1) return;
-    const cards = subject.cards;
-    for (let i = cards.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [cards[i], cards[j]] = [cards[j], cards[i]];
-    }
-}
-
-// Manual Shuffle Button in Study Header (if still present in app.html)
-const shuffleBtn = document.getElementById('btn-shuffle');
-if (shuffleBtn) {
-    shuffleBtn.addEventListener('click', () => {
-        shuffleCards();
-        initSession();
-    });
-}
-
-// =========================================
-// LIGHT / DARK THEME TOGGLE
-// =========================================
-const THEME_KEY = 'flashcards_theme';
-const themeToggleBtn = document.getElementById('theme-toggle-btn');
-const themeIconEl = document.getElementById('theme-icon');
-const themeLabelEl = document.getElementById('theme-label');
-
-function applyTheme(theme) {
-    const isDark = theme === 'dark';
-    document.body.classList.toggle('dark-mode', isDark);
-    if (themeIconEl && themeLabelEl) {
-        themeIconEl.textContent = isDark ? '☀️' : '🌙';
-        themeLabelEl.textContent = isDark ? 'Light Mode' : 'Dark Mode';
-    }
-}
-
-// Load saved theme preference (defaults to light mode)
-const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
-applyTheme(savedTheme);
-
-if (themeToggleBtn) {
-    themeToggleBtn.addEventListener('click', () => {
-        const nextTheme = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
-        localStorage.setItem(THEME_KEY, nextTheme);
-        applyTheme(nextTheme);
-    });
-}
-
-// Run Application (auto-shuffle once when starting a new session before any cards are viewed)
-shuffleCards();
-initSession();
+// Launch App on the Dashboard
+navigateTo('dashboard', currentSubjectId, false);
