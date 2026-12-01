@@ -483,3 +483,32 @@ if (shuffleBtn) {
 // Run Application (auto-shuffle once when starting a new session before any cards are viewed)
 shuffleCards();
 initSession();
+
+// =========================================
+// LIGHT / DARK THEME TOGGLE
+// =========================================
+const THEME_KEY = 'flashcards_theme';
+const themeToggleBtn = document.getElementById('theme-toggle-btn');
+const themeIconEl = document.getElementById('theme-icon');
+const themeLabelEl = document.getElementById('theme-label');
+
+function applyTheme(theme) {
+    const isDark = theme === 'dark';
+    document.body.classList.toggle('dark-mode', isDark);
+    if (themeIconEl && themeLabelEl) {
+        themeIconEl.textContent = isDark ? '☀️' : '🌙';
+        themeLabelEl.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+    }
+}
+
+// Load saved theme preference (defaults to light mode)
+const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
+applyTheme(savedTheme);
+
+if (themeToggleBtn) {
+    themeToggleBtn.addEventListener('click', () => {
+        const nextTheme = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
+        localStorage.setItem(THEME_KEY, nextTheme);
+        applyTheme(nextTheme);
+    });
+}
