@@ -476,7 +476,7 @@ document.getElementById('btn-export-all').addEventListener('click', () => {
 });
 
 document.getElementById('btn-import-json').addEventListener('click', () => importFileInput.click());
-document.getElementById('btn-import-subject').addEventListener('click', () => importFileInput.click());
+
 
 importFileInput.addEventListener('change', (e) => {
     const file = e.target.files[0];
@@ -1108,7 +1108,7 @@ navigateTo('dashboard', currentSubjectId, false);
     function detectProvider(key) {
         if (!key) return null;
         if (key.startsWith('sk-')) return { id: 'openai', label: 'OpenAI (GPT-4o-mini)' };
-        if (key.startsWith('AIza') || key.startsWith('AQ.')) return { id: 'gemini', label: 'Gemini 3.5 Flash-Lite' };
+        if (key.startsWith('AIza') || key.startsWith('AQ.')) return { id: 'gemini', label: 'Gemini 2.5 Flash' };
         if (key.startsWith('gsk_')) return { id: 'groq', label: 'Groq (Llama 3.1)' };
         return { id: 'openai', label: 'OpenAI-Compatible API' };
     }
@@ -1283,7 +1283,7 @@ navigateTo('dashboard', currentSubjectId, false);
 
     // 2B. Google Gemini API Request
     async function generateWithGemini(text, apiKey) {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
         const prompt = `Extract 6 to 10 concise study flashcards from the following notes. Return ONLY a JSON array of objects with "question" and "answer" string keys.\n\nNOTES:\n${text.slice(0, 12000)}`;
 
         const res = await fetch(endpoint, {
