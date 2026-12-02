@@ -100,6 +100,8 @@ const countLvl3El = document.getElementById('count-lvl3');
 const workspaceTopbarEl = document.getElementById('workspace-topbar');
 const activeSubjectDotEl = document.getElementById('active-subject-dot');
 const activeSubjectLabelEl = document.getElementById('active-subject-label');
+activeSubjectDotEl.title = 'Click to change subject color';
+activeSubjectDotEl.addEventListener('click', () => cycleSubjectColor(currentSubjectId));
 const tabBadgeDueEl = document.getElementById('tab-badge-due');
 const tabBadgeTotalEl = document.getElementById('tab-badge-total');
 
@@ -365,7 +367,15 @@ function refreshUI() {
     populateSubjectDropdown();
 
     if (subject) {
-        activeSubjectDotEl.className = `subject-dot dot-color-${subject.color || 'blue'}`;
+        if (subject.color && subject.color.startsWith('#')) {
+            activeSubjectDotEl.className = 'subject-dot';
+            activeSubjectDotEl.style.backgroundColor = subject.color;
+            activeSubjectDotEl.style.boxShadow = `0 0 8px ${subject.color}88`;
+        } else {
+            activeSubjectDotEl.style.backgroundColor = '';
+            activeSubjectDotEl.style.boxShadow = '';
+            activeSubjectDotEl.className = `subject-dot dot-color-${subject.color || 'blue'}`;
+        }
         activeSubjectLabelEl.textContent = subject.name;
         document.getElementById('study-heading').textContent = `${subject.name} — Study Session`;
         document.getElementById('add-heading').textContent = `Add Card to ${subject.name}`;
@@ -418,6 +428,7 @@ function renderDashboard() {
     const grid = document.getElementById('dashboard-subjects-grid');
     const deckCardsHtml = subjects.map(sub => {
         const color = sub.color || 'blue';
+        const isHex = color.startsWith('#');
         const total = sub.cards.length;
         const mastered = sub.cards.filter(c => c.level >= 3).length;
         const due = total - mastered;
@@ -425,10 +436,10 @@ function renderDashboard() {
         const isDone = total > 0 && due === 0;
 
         return `
-            <div class="subject-deck-card accent-${color}">
+            <div class="subject-deck-card ${isHex ? '' : `accent-${color}`}" ${isHex ? `style="border-top-color: ${color};"` : ''}>
                 <div class="deck-card-top">
                     <div class="deck-title-wrap">
-                        <span class="subject-dot dot-color-${color}"></span>
+                        <span class="subject-dot ${isHex ? '' : `dot-color-${color}`}" ${isHex ? `style="background-color: ${color}; box-shadow: 0 0 8px ${color}88;"` : ''}></span>
                         <h4>${escapeHtml(sub.name)}</h4>
                     </div>
                     <span class="deck-due-tag ${isDone ? 'mastered' : ''}">
@@ -536,6 +547,9 @@ importFileInput.addEventListener('change', (e) => {
 function renderSidebar() {
     subjectsNavEl.innerHTML = subjects.map(sub => {
         const color = sub.color || 'blue';
+        const isHex = color.startsWith('#');
+        const presetHexMap = { blue: '#3b82f6', emerald: '#10b981', amber: '#f59e0b', purple: '#8b5cf6', rose: '#f43f5e' };
+        const hexValue = isHex ? color : (presetHexMap[color] || '#3b82f6');
         const isExpanded = currentView !== 'dashboard' && sub.id === currentSubjectId;
         const dueCount = sub.cards.filter(c => c.level < 3).length;
         const totalCount = sub.cards.length;
@@ -544,13 +558,20 @@ function renderSidebar() {
             <div class="subject-group ${isExpanded ? 'expanded' : ''}">
                 <div class="subject-header-row">
                     <button type="button" class="subject-header-btn" onclick="openSubjectView('${sub.id}', 'study')">
-                        <span class="subject-dot dot-color-${color}"></span>
+                        <span class="subject-dot ${isHex ? '' : `dot-color-${color}`}" ${isHex ? `style="background-color: ${color}; box-shadow: 0 0 8px ${color}88;"` : ''}></span>
                         <span class="subject-title-text">${escapeHtml(sub.name)}</span>
                         <svg class="subject-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <polyline points="9 18 15 12 9 6"></polyline>
                         </svg>
                     </button>
-                    ${subjects.length > 1 ? `<button type="button" class="btn-delete-subject" onclick="deleteSubject('${sub.id}', event)" title="Delete subject" aria-label="Delete ${escapeHtml(sub.name)}">✕</button>` : ''}
+                    <div class="subject-row-actions">
+                        <label class="btn-color-subject" title="Pick custom color" aria-label="Pick custom color for ${escapeHtml(sub.name)}" onclick="event.stopPropagation()">
+                            🎨
+                            <input type="color" class="subject-color-input" value="${hexValue}" onchange="setSubjectColor('${sub.id}', this.value)" />
+                        </label>
+                        <button type="button" class="btn-rename-subject" onclick="renameSubject('${sub.id}', event)" title="Rename subject" aria-label="Rename ${escapeHtml(sub.name)}">✏️</button>
+                        ${subjects.length > 1 ? `<button type="button" class="btn-delete-subject" onclick="deleteSubject('${sub.id}', event)" title="Delete subject" aria-label="Delete ${escapeHtml(sub.name)}">✕</button>` : ''}
+                    </div>
                 </div>
 
                 <div class="subject-subnav">
@@ -605,6 +626,41 @@ window.deleteSubject = function(subjectId, event) {
     if (currentSubjectId === subjectId) {
         currentSubjectId = subjects[0].id;
     }
+    refreshUI();
+};
+
+window.renameSubject = function(subjectId, event) {
+    if (event) event.stopPropagation();
+    const target = subjects.find(s => s.id === subjectId);
+    if (!target) return;
+
+    const nextName = prompt('Rename subject:', target.name);
+    if (nextName === null) return; // User clicked Cancel
+
+    const trimmed = nextName.trim().slice(0, 28);
+    if (!trimmed || trimmed === target.name) return;
+
+    target.name = trimmed;
+    refreshUI();
+    showCustomToast('✏️', 'Subject Renamed', `Updated subject to "${trimmed}".`, 'toast-success');
+};
+
+window.setSubjectColor = function(subjectId, colorValue) {
+    const target = subjects.find(s => s.id === subjectId);
+    if (!target || !colorValue) return;
+
+    target.color = colorValue;
+    refreshUI();
+};
+window.cycleSubjectColor = function(subjectId, event) {
+    if (event) event.stopPropagation();
+    const target = subjects.find(s => s.id === subjectId);
+    if (!target) return;
+
+    const palette = ['blue', 'emerald', 'amber', 'purple', 'rose'];
+    const nextIdx = (palette.indexOf(target.color || 'blue') + 1) % palette.length;
+    target.color = palette[nextIdx];
+
     refreshUI();
 };
 

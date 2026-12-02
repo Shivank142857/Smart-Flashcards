@@ -271,7 +271,26 @@ body {
 .dot-color-amber   { background-color: var(--sub-amber); box-shadow: 0 0 8px rgba(245, 158, 11, 0.55); }
 .dot-color-purple  { background-color: var(--sub-purple); box-shadow: 0 0 8px rgba(139, 92, 246, 0.55); }
 .dot-color-rose    { background-color: var(--sub-rose); box-shadow: 0 0 8px rgba(244, 63, 94, 0.55); }
-
+.dot-cycle-btn {
+    background: transparent;
+    border: none;
+    padding: 8px 2px 8px 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.dot-cycle-btn .subject-dot,
+#active-subject-dot {
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.dot-cycle-btn:hover .subject-dot,
+#active-subject-dot:hover {
+    transform: scale(1.35);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25);
+}
 .subjects-nav { display: flex; flex-direction: column; gap: 5px; overflow-y: auto; padding-right: 2px; flex: 1; }
 .subject-group { border-radius: 10px; transition: background-color 0.2s ease; }
 .subject-group.expanded { background-color: rgba(255, 255, 255, 0.03); padding-bottom: 6px; }
@@ -287,12 +306,47 @@ body {
 .subject-chevron { margin-left: auto; transition: transform 0.22s ease; opacity: 0.65; flex-shrink: 0; }
 .subject-group.expanded .subject-chevron { transform: rotate(90deg); opacity: 1; color: #60a5fa; }
 
-.btn-delete-subject {
-    background: transparent; border: none; color: #64748b; font-size: 12px; padding: 6px 8px;
-    cursor: pointer; border-radius: 6px; opacity: 0; transition: opacity 0.15s ease, color 0.15s ease;
+.subject-row-actions {
+    display: flex;
+    align-items: center;
+    padding-right: 4px;
+    opacity: 0;
+    transition: opacity 0.15s ease;
 }
-.subject-header-row:hover .btn-delete-subject { opacity: 1; }
-.btn-delete-subject:hover { color: #f87171; }
+.subject-header-row:hover .subject-row-actions,
+.subject-header-row:focus-within .subject-row-actions { opacity: 1; }
+
+.btn-rename-subject,
+.btn-delete-subject {
+    background: transparent; border: none; color: #64748b; font-size: 12px; padding: 6px 6px;
+    cursor: pointer; border-radius: 6px; transition: color 0.15s ease, transform 0.15s ease;
+}
+.btn-rename-subject:hover { color: #60a5fa; transform: scale(1.1); }
+.btn-color-subject {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    padding: 6px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+}
+.btn-color-subject:hover {
+    transform: scale(1.15);
+}
+.subject-color-input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+}
+.btn-delete-subject:hover { color: #f87171; transform: scale(1.1); }
+.active-subject-label { cursor: pointer; }
+.active-subject-label:hover { color: #3b82f6; text-decoration: underline; }
 
 .subject-subnav {
     display: none; flex-direction: column; gap: 3px; padding: 4px 8px 4px 18px;
