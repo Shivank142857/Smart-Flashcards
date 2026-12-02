@@ -1678,3 +1678,42 @@ body.hide-kbd-hints .kbd-inline {
     border-color: #3b82f6;
     color: #3b82f6;
 }
+
+.auth-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 5000;
+    background: linear-gradient(135deg, #0b1120 0%, #1e3a8a 55%, #312e81 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 400px;
+    background: var(--bg-card);
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    padding: 32px 28px;
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35);
+    text-align: center;
+}
+
+.auth-logo { font-size: 36px; display: block; margin-bottom: 8px; }
+.auth-brand h2 { font-size: 22px; margin-bottom: 6px; }
+.auth-brand p { font-size: 13.5px; color: var(--text-muted); margin-bottom: 22px; }
+
+.auth-form { display: flex; flex-direction: column; gap: 12px; }
+.auth-form input {
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-subtle);
+    color: var(--text-main);
+    font-size: 14px;
+}
+.auth-error { color: #ef4444; font-size: 13px; font-weight: 600; }
+.auth-switch { margin-top: 16px; font-size: 13px; color: var(--text-muted); }

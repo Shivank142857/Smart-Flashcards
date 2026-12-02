@@ -7,6 +7,28 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <!-- LOGIN / SIGNUP OVERLAY -->
+    <div id="auth-overlay" class="auth-overlay">
+        <div class="auth-card">
+            <div class="auth-brand">
+                <span class="auth-logo">⚡</span>
+                <h2>Active Recall Studio</h2>
+                <p>Sign in to sync your subjects &amp; flashcards across devices.</p>
+            </div>
+
+            <form id="auth-form" class="auth-form">
+                <input type="email" id="auth-email" placeholder="Email address" required autocomplete="email" />
+                <input type="password" id="auth-password" placeholder="Password (min 6 chars)" minlength="6" required autocomplete="current-password" />
+                <p id="auth-error" class="auth-error hidden"></p>
+                <button type="submit" id="btn-auth-submit" class="btn btn-submit">Sign In</button>
+            </form>
+
+            <p class="auth-switch">
+                <span id="auth-switch-text">Don't have an account?</span>
+                <button type="button" id="btn-auth-toggle" class="btn-link">Create Account</button>
+            </p>
+        </div>
+    </div>
 
     <div id="app-layout" class="app-layout">
         <!-- Mobile Drawer Backdrop -->
@@ -151,6 +173,11 @@
                 </div>
 
                 <div class="global-topbar-right">
+                    <div id="user-pill" class="top-pill hidden">
+                        <span id="user-email-label"></span>
+                        <button id="btn-logout" class="btn-link" type="button">Logout</button>
+                    </div>
+
                     <!-- Dark Mode Toggle -->
                     <button id="btn-theme-toggle" class="top-pill btn-theme-toggle" type="button" aria-label="Toggle dark mode" aria-pressed="false" title="Switch Light / Dark theme">
                         <span id="theme-icon">🌙</span>
@@ -602,6 +629,11 @@
         </div>
     </div>
 
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="script.js"></script>
+    
     <!-- PDF.js CDN (UMD build for zero-bundler browser usage) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="script.js"></script>

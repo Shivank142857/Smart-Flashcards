@@ -64,8 +64,13 @@ function getCurrentSubject() {
 
 function saveSubjects() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(subjects));
-    if (currentSubjectId) {
-        localStorage.setItem(LAST_SUBJECT_KEY, currentSubjectId);
+    if (currentSubjectId) localStorage.setItem(LAST_SUBJECT_KEY, currentSubjectId);
+
+    if (window.currentUser && window.db) {
+        window.db.collection('users').doc(window.currentUser.uid).set(
+            { subjects, updatedAt: Date.now() },
+            { merge: true }
+        ).catch(err => console.error('Cloud sync failed:', err));
     }
 }
 
@@ -1701,6 +1706,93 @@ function renderAllCardsList() {
     });
 
     applyAllSettings();
+})();
+
+// =========================================
+// FIREBASE AUTH & PER-USER CLOUD SYNC
+// =========================================
+(function initCloudAuth() {
+    const firebaseConfig = {
+        apiKey: "PASTE_YOUR_API_KEY",
+        authDomain: "PASTE_YOUR_AUTH_DOMAIN",
+        projectId: "PASTE_YOUR_PROJECT_ID",
+        storageBucket: "PASTE_YOUR_STORAGE_BUCKET",
+        messagingSenderId: "PASTE_YOUR_SENDER_ID",
+        appId: "PASTE_YOUR_APP_ID"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    window.db = firebase.firestore();
+    window.currentUser = null;
+
+    const overlayEl = document.getElementById('auth-overlay');
+    const formEl = document.getElementById('auth-form');
+    const emailEl = document.getElementById('auth-email');
+    const passEl = document.getElementById('auth-password');
+    const errorEl = document.getElementById('auth-error');
+    const submitBtn = document.getElementById('btn-auth-submit');
+    const toggleBtn = document.getElementById('btn-auth-toggle');
+    const switchTextEl = document.getElementById('auth-switch-text');
+    const userPillEl = document.getElementById('user-pill');
+    const userEmailLabel = document.getElementById('user-email-label');
+
+    let isSignUp = false;
+
+    toggleBtn.addEventListener('click', () => {
+        isSignUp = !isSignUp;
+        submitBtn.textContent = isSignUp ? 'Create Account' : 'Sign In';
+        switchTextEl.textContent = isSignUp ? 'Already have an account?' : "Don't have an account?";
+        toggleBtn.textContent = isSignUp ? 'Sign In' : 'Create Account';
+        errorEl.classList.add('hidden');
+    });
+
+    formEl.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errorEl.classList.add('hidden');
+        submitBtn.disabled = true;
+        try {
+            if (isSignUp) {
+                await auth.createUserWithEmailAndPassword(emailEl.value.trim(), passEl.value);
+            } else {
+                await auth.signInWithEmailAndPassword(emailEl.value.trim(), passEl.value);
+            }
+        } catch (err) {
+            errorEl.textContent = err.message.replace('Firebase: ', '');
+            errorEl.classList.remove('hidden');
+        } finally {
+            submitBtn.disabled = false;
+        }
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', () => auth.signOut());
+
+    // Runs automatically on login, signup, logout, and page refresh
+    auth.onAuthStateChanged(async (user) => {
+        window.currentUser = user;
+        if (!user) {
+            overlayEl.classList.remove('hidden');
+            userPillEl.classList.add('hidden');
+            return;
+        }
+
+        overlayEl.classList.add('hidden');
+        userPillEl.classList.remove('hidden');
+        userEmailLabel.textContent = user.email;
+
+        // Load this specific user's decks from Firestore
+        const docRef = window.db.collection('users').doc(user.uid);
+        const snap = await docRef.get();
+        if (snap.exists && Array.isArray(snap.data().subjects)) {
+            subjects = snap.data().subjects;
+        } else {
+            subjects = structuredClone(defaultSubjects);
+            await docRef.set({ subjects, updatedAt: Date.now() });
+        }
+
+        currentSubjectId = subjects[0]?.id || null;
+        navigateTo('dashboard', currentSubjectId, false);
+    });
 })();
 
 
