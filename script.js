@@ -1713,12 +1713,12 @@ function renderAllCardsList() {
 // =========================================
 (function initCloudAuth() {
     const firebaseConfig = {
-        apiKey: "PASTE_YOUR_API_KEY",
-        authDomain: "PASTE_YOUR_AUTH_DOMAIN",
-        projectId: "PASTE_YOUR_PROJECT_ID",
-        storageBucket: "PASTE_YOUR_STORAGE_BUCKET",
-        messagingSenderId: "PASTE_YOUR_SENDER_ID",
-        appId: "PASTE_YOUR_APP_ID"
+        apiKey: "AIzaSyAngcJaNr3wlbRFCsjc2eeu2YDfezXrL7E",
+        authDomain: "active-recall-studio.firebaseapp.com",
+        projectId: "active-recall-studio",
+        storageBucket: "active-recall-studio.firebasestorage.app",
+        messagingSenderId: "638183493537",
+        appId: "1:638183493537:web:56901af22169053fdac5e0"
     };
 
     firebase.initializeApp(firebaseConfig);
