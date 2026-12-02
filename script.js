@@ -1088,3 +1088,366 @@ function renderAllCardsList() {
 renderStreak();
 updateTimerDisplay();
 navigateTo('dashboard', currentSubjectId, false);
+
+// =========================================
+// PDF TO FLASHCARDS GENERATOR MODULE 
+// Supports OpenAI (sk-), Gemini (AIza), & Groq (gsk_)
+// =========================================
+(function initPdfGenerator() {
+    const API_KEY_STORAGE = 'flashcards_ai_api_key_v2';
+
+    const modalEl = document.getElementById('pdf-modal');
+    if (!modalEl) return;
+
+    const dropzoneEl = document.getElementById('pdf-dropzone');
+    const fileInputEl = document.getElementById('pdf-file-input');
+    const fileLabelEl = document.getElementById('pdf-file-label');
+    const apiKeyInputEl = document.getElementById('pdf-api-key');
+    const keySavedBadgeEl = document.getElementById('pdf-key-saved-badge');
+    const keyProviderLabelEl = document.getElementById('pdf-key-provider-label');
+    const changeKeyBtn = document.getElementById('btn-change-api-key');
+    const targetSubjectEl = document.getElementById('pdf-target-subject');
+    const generateBtn = document.getElementById('btn-generate-pdf-cards');
+    const statusEl = document.getElementById('pdf-status-msg');
+    const previewSectionEl = document.getElementById('pdf-preview-section');
+    const previewCountEl = document.getElementById('pdf-preview-count');
+    const previewListEl = document.getElementById('pdf-preview-list');
+    const importBtn = document.getElementById('btn-pdf-import-selected');
+
+    let selectedPdfFile = null;
+    let generatedCards = [];
+
+    if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    function detectProvider(key) {
+        if (!key) return null;
+        if (key.startsWith('sk-')) return { id: 'openai', label: 'OpenAI (GPT-4o-mini)' };
+        if (key.startsWith('AIza') || key.startsWith('AQ.')) return { id: 'gemini', label: 'Gemini 3.5 Flash-Lite' };
+        if (key.startsWith('gsk_')) return { id: 'groq', label: 'Groq (Llama 3.1)' };
+        return { id: 'openai', label: 'OpenAI-Compatible API' };
+    }
+
+    function syncKeyUI() {
+        const savedKey = (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+        apiKeyInputEl.value = savedKey;
+        if (savedKey) {
+            const provider = detectProvider(savedKey);
+            keyProviderLabelEl.textContent = `🔑 ${provider.label} Ready ✓`;
+            keySavedBadgeEl.classList.remove('hidden');
+            apiKeyInputEl.classList.add('hidden');
+        } else {
+            keySavedBadgeEl.classList.add('hidden');
+            apiKeyInputEl.classList.remove('hidden');
+        }
+    }
+
+    function setStatus(msg, variant = '') {
+        statusEl.textContent = msg;
+        statusEl.className = `pdf-status ${variant}`;
+        statusEl.classList.remove('hidden');
+    }
+
+    function populateTargetSubjects() {
+        const fileBasedName = selectedPdfFile
+            ? selectedPdfFile.name.replace(/\.pdf$/i, '').slice(0, 28)
+            : 'New PDF Deck';
+
+        targetSubjectEl.innerHTML =
+            `<option value="__new__">＋ Create New Subject ("${escapeHtml(fileBasedName)}")</option>` +
+            subjects.map(s =>
+                `<option value="${s.id}" ${s.id === currentSubjectId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`
+            ).join('');
+    }
+
+    function openPdfModal() {
+        syncKeyUI();
+        populateTargetSubjects();
+        modalEl.classList.remove('hidden');
+    }
+
+    function closePdfModal() {
+        modalEl.classList.add('hidden');
+    }
+
+    window.openPdfModal = openPdfModal;
+
+    document.addEventListener('click', (e) => {
+        if (e.target.closest('#btn-hero-pdf')) openPdfModal();
+    });
+
+    document.getElementById('btn-close-pdf-modal').addEventListener('click', closePdfModal);
+    document.getElementById('btn-pdf-cancel').addEventListener('click', closePdfModal);
+    modalEl.addEventListener('click', (e) => {
+        if (e.target === modalEl) closePdfModal();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modalEl.classList.contains('hidden')) closePdfModal();
+    });
+
+    // Save API key locally & switch to clean "Ready" badge
+    changeKeyBtn.addEventListener('click', () => {
+        keySavedBadgeEl.classList.add('hidden');
+        apiKeyInputEl.classList.remove('hidden');
+        apiKeyInputEl.focus();
+        apiKeyInputEl.select();
+    });
+
+    apiKeyInputEl.addEventListener('change', () => {
+        const key = apiKeyInputEl.value.trim();
+        if (key) localStorage.setItem(API_KEY_STORAGE, key);
+        else localStorage.removeItem(API_KEY_STORAGE);
+        syncKeyUI();
+    });
+
+    // File selection + Drag & Drop
+    function handleFilePicked(file) {
+        if (!file || !file.name.toLowerCase().endsWith('.pdf')) {
+            setStatus('Please select a valid .pdf file.', 'status-warn');
+            return;
+        }
+        selectedPdfFile = file;
+        fileLabelEl.textContent = `Selected: ${file.name} (${Math.round(file.size / 1024)} KB)`;
+        generateBtn.disabled = false;
+        statusEl.classList.add('hidden');
+        populateTargetSubjects();
+    }
+
+    dropzoneEl.addEventListener('click', () => fileInputEl.click());
+    dropzoneEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.code === 'Space') {
+            e.preventDefault();
+            fileInputEl.click();
+        }
+    });
+
+    fileInputEl.addEventListener('change', (e) => handleFilePicked(e.target.files[0]));
+
+    dropzoneEl.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzoneEl.classList.add('drag-over');
+    });
+    dropzoneEl.addEventListener('dragleave', () => dropzoneEl.classList.remove('drag-over'));
+    dropzoneEl.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzoneEl.classList.remove('drag-over');
+        handleFilePicked(e.dataTransfer.files[0]);
+    });
+
+    // 1. Extract plain text from PDF using PDF.js
+    async function extractPdfText(file) {
+        if (!window.pdfjsLib) throw new Error('PDF.js library failed to load. Check internet connection.');
+        const buffer = await file.arrayBuffer();
+        const pdf = await window.pdfjsLib.getDocument({ data: buffer }).promise;
+        const maxPages = Math.min(pdf.numPages, 15);
+        let fullText = '';
+
+        for (let p = 1; p <= maxPages; p++) {
+            const page = await pdf.getPage(p);
+            const content = await page.getTextContent();
+            fullText += content.items.map(item => item.str).join(' ') + '\n';
+        }
+        return fullText.trim();
+    }
+
+    // 2A. OpenAI (ChatGPT) & Groq Compatible Request
+    async function generateWithOpenAICompatible(text, apiKey, isGroq = false) {
+        const endpoint = isGroq
+            ? 'https://api.groq.com/openai/v1/chat/completions'
+            : 'https://api.openai.com/v1/chat/completions';
+        const model = isGroq ? 'llama-3.1-8b-instant' : 'gpt-4o-mini';
+
+        const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${apiKey}`
+            },
+            body: JSON.stringify({
+                model,
+                temperature: 0.4,
+                response_format: { type: 'json_object' },
+                messages: [
+                    {
+                        role: 'system',
+                        content: 'You are a study assistant. Return ONLY a valid JSON object in the exact format {"cards":[{"question":"...","answer":"..."}]} with 6 to 10 clear, concise study flashcards.'
+                    },
+                    {
+                        role: 'user',
+                        content: `Generate study flashcards from these notes:\n\n${text.slice(0, 12000)}`
+                    }
+                ]
+            })
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            const errMsg = data?.error?.message || `HTTP ${res.status}`;
+            throw new Error(errMsg);
+        }
+
+        const raw = data?.choices?.[0]?.message?.content || '{}';
+        const parsed = JSON.parse(raw);
+        const list = Array.isArray(parsed) ? parsed : parsed.cards;
+        if (!Array.isArray(list)) throw new Error('AI did not return a cards array.');
+
+        return list
+            .filter(c => c && c.question && c.answer)
+            .map(c => ({ question: String(c.question).trim(), answer: String(c.answer).trim() }));
+    }
+
+    // 2B. Google Gemini API Request
+    async function generateWithGemini(text, apiKey) {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const prompt = `Extract 6 to 10 concise study flashcards from the following notes. Return ONLY a JSON array of objects with "question" and "answer" string keys.\n\nNOTES:\n${text.slice(0, 12000)}`;
+
+        const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: { responseMimeType: 'application/json' }
+            })
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            const errMsg = data?.error?.message || `HTTP ${res.status}`;
+            throw new Error(errMsg);
+        }
+
+        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+        const parsed = JSON.parse(raw);
+        const list = Array.isArray(parsed) ? parsed : parsed.cards;
+        if (!Array.isArray(list)) throw new Error('Unexpected Gemini response format.');
+
+        return list
+            .filter(c => c && c.question && c.answer)
+            .map(c => ({ question: String(c.question).trim(), answer: String(c.answer).trim() }));
+    }
+
+    // Render Preview Checklist
+    function renderPreview(cards) {
+        generatedCards = cards;
+        previewSectionEl.classList.remove('hidden');
+        previewCountEl.textContent = `${cards.length} card${cards.length === 1 ? '' : 's'} ready to import`;
+
+        previewListEl.innerHTML = cards.map((c, idx) => `
+            <label class="pdf-preview-item">
+                <input type="checkbox" class="pdf-card-check" data-idx="${idx}" checked />
+                <div class="pdf-preview-text">
+                    <p><strong>Q:</strong> ${escapeHtml(c.question)}</p>
+                    <p><strong>A:</strong> ${escapeHtml(c.answer)}</p>
+                </div>
+            </label>
+        `).join('');
+
+        updateImportBtnState();
+    }
+
+    function updateImportBtnState() {
+        const checkedCount = previewListEl.querySelectorAll('.pdf-card-check:checked').length;
+        importBtn.disabled = checkedCount === 0;
+        importBtn.textContent = `＋ Add ${checkedCount} Selected Card${checkedCount === 1 ? '' : 's'}`;
+    }
+
+    previewListEl.addEventListener('change', updateImportBtnState);
+
+    document.getElementById('btn-pdf-select-all').addEventListener('click', () => {
+        previewListEl.querySelectorAll('.pdf-card-check').forEach(cb => { cb.checked = true; });
+        updateImportBtnState();
+    });
+
+    document.getElementById('btn-pdf-deselect-all').addEventListener('click', () => {
+        previewListEl.querySelectorAll('.pdf-card-check').forEach(cb => { cb.checked = false; });
+        updateImportBtnState();
+    });
+
+    // Generate Button Handler
+    generateBtn.addEventListener('click', async () => {
+        if (!selectedPdfFile) return;
+
+        const apiKey = (apiKeyInputEl.value || localStorage.getItem(API_KEY_STORAGE) || '').trim();
+        if (!apiKey) {
+            setStatus('Please paste your OpenAI (sk-...), Gemini (AIza...), or Groq (gsk_...) API key first.', 'status-warn');
+            apiKeyInputEl.classList.remove('hidden');
+            apiKeyInputEl.focus();
+            return;
+        }
+
+        // Persist key locally so it stays saved for the jury demo
+        localStorage.setItem(API_KEY_STORAGE, apiKey);
+        syncKeyUI();
+
+        const provider = detectProvider(apiKey);
+        generateBtn.disabled = true;
+        previewSectionEl.classList.add('hidden');
+        setStatus('Reading PDF pages...');
+
+        try {
+            const text = await extractPdfText(selectedPdfFile);
+            if (!text || text.length < 20) {
+                setStatus('No selectable text found in this PDF (scanned image PDFs cannot be read).', 'status-warn');
+                return;
+            }
+
+            setStatus(`Generating flashcards with ${provider.label}...`);
+            let cards = [];
+
+            if (provider.id === 'gemini') {
+                cards = await generateWithGemini(text, apiKey);
+            } else if (provider.id === 'groq') {
+                cards = await generateWithOpenAICompatible(text, apiKey, true);
+            } else {
+                cards = await generateWithOpenAICompatible(text, apiKey, false);
+            }
+
+            if (cards.length === 0) {
+                setStatus('AI returned 0 cards. Try a PDF with more study notes.', 'status-warn');
+            } else {
+                setStatus(`✨ Generated ${cards.length} flashcards with ${provider.label}!`, 'status-ok');
+                renderPreview(cards);
+            }
+        } catch (err) {
+            setStatus(`API Error (${provider.label}): ${err.message}`, 'status-warn');
+        } finally {
+            generateBtn.disabled = false;
+        }
+    });
+
+    // Add Selected Cards to Target Subject
+    importBtn.addEventListener('click', () => {
+        const chosenIndices = Array.from(previewListEl.querySelectorAll('.pdf-card-check:checked'))
+            .map(cb => parseInt(cb.dataset.idx, 10));
+        if (chosenIndices.length === 0) return;
+
+        let targetId = targetSubjectEl.value;
+        let targetSubject;
+
+        if (targetId === '__new__') {
+            const deckName = selectedPdfFile.name.replace(/\.pdf$/i, '').slice(0, 28) || 'PDF Notes';
+            const palette = ['blue', 'emerald', 'amber', 'purple', 'rose'];
+            targetSubject = {
+                id: 'sub-' + Date.now(),
+                name: deckName,
+                color: palette[subjects.length % palette.length],
+                cards: []
+            };
+            subjects.push(targetSubject);
+            targetId = targetSubject.id;
+        } else {
+            targetSubject = subjects.find(s => s.id === targetId) || getCurrentSubject();
+        }
+
+        chosenIndices.forEach(idx => {
+            const c = generatedCards[idx];
+            if (c) targetSubject.cards.push({ question: c.question, answer: c.answer, level: 1 });
+        });
+
+        closePdfModal();
+        navigateTo('study', targetSubject.id, true);
+        showCustomToast('📄', 'PDF Cards Added!', `Added ${chosenIndices.length} card(s) to "${targetSubject.name}".`, 'toast-success');
+    });
+})();
