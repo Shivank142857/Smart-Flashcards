@@ -201,9 +201,9 @@
                             <span class="hero-pill">⚡ ACTIVE RECALL STUDIO</span>
                             <h2 id="hero-greeting">Welcome back!</h2>
                             <p id="hero-subtitle">Pick a subject or jump straight into your next spaced-repetition session.</p>
-                            <div class="hero-cta-row">
-                                <button id="btn-hero-study" class="btn-hero-primary" type="button">▶ Start Study Session</button>
-                                <button id="btn-hero-new-subject" class="btn-hero-secondary" type="button">＋ New Subject</button>
+                          <div class="hero-cta-row">
+                                <button id="btn-hero-study" class="btn-hero-primary" type="button">▶ Resume Studying</button>
+                                <button id="btn-hero-pdf" class="btn-hero-secondary" type="button">📄 Generate from PDF</button>
                             </div>
                         </div>
                         <div class="hero-visual" aria-hidden="true">
@@ -242,35 +242,6 @@
                                 <p class="stat-label">Mastered</p>
                                 <strong id="dash-stat-mastered" class="stat-value">0</strong>
                             </div>
-                        </div>
-                    </div>
-
-                    <div class="dash-block">
-                        <div class="dash-block-header">
-                            <h3>Quick Actions</h3>
-                            <p class="subtitle">Jump directly to what you want to do next.</p>
-                        </div>
-                        <div class="quick-actions-grid">
-                            <button id="qa-study" class="action-tile tile-blue" type="button">
-                                <span class="tile-icon">🎯</span>
-                                <strong>Start Study Session</strong>
-                                <span>Flip cards & level up your recall</span>
-                            </button>
-                            <button id="qa-add-subject" class="action-tile tile-indigo" type="button">
-                                <span class="tile-icon">📁</span>
-                                <strong>Add New Subject</strong>
-                                <span>Create a color-coded deck</span>
-                            </button>
-                            <button id="qa-add-card" class="action-tile tile-emerald" type="button">
-                                <span class="tile-icon">➕</span>
-                                <strong>Add New Card</strong>
-                                <span>Write a custom question & answer</span>
-                            </button>
-                            <button id="qa-view-cards" class="action-tile tile-amber" type="button">
-                                <span class="tile-icon">🃏</span>
-                                <strong>View All Cards</strong>
-                                <span>Search, filter & edit your decks</span>
-                            </button>
                         </div>
                     </div>
 
@@ -403,15 +374,9 @@
                      SECTION 3: VIEW ALL CARDS LIST
                      ========================================= -->
                 <section id="view-section" class="tab-content">
-                    <div class="section-header flex-between">
-                        <div>
-                            <h2 id="view-heading">All Saved Deck Cards</h2>
-                            <p class="subtitle">Search, filter by mastery level, edit inline, or export this deck.</p>
-                        </div>
-                        <div class="json-actions">
-                            <button id="btn-export-subject" class="btn-io" type="button" title="Export this subject as JSON">⬇️ Export Subject</button>
-                            <button id="btn-import-subject" class="btn-io" type="button" title="Import JSON deck">⬆️ Import JSON</button>
-                        </div>
+                    <div class="section-header">
+                        <h2 id="view-heading">All Saved Deck Cards</h2>
+                        <p class="subtitle">Search, filter by mastery level, or edit any card inline.</p>
                     </div>
 
                     <!-- Search Bar & Level Filter Pills -->

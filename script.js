@@ -444,20 +444,15 @@ function renderDashboard() {
                 </div>
                 <div class="deck-card-actions">
                     <button class="btn-deck-study" type="button" onclick="openSubjectView('${sub.id}', 'study')">▶ Study</button>
-                    <button class="btn-deck-view" type="button" onclick="openSubjectView('${sub.id}', 'view')">View Cards</button>
+                    <button class="btn-deck-add" type="button" onclick="openSubjectView('${sub.id}', 'add')">＋ Card</button>
+                    <button class="btn-deck-view" type="button" onclick="openSubjectView('${sub.id}', 'view')">View All</button>
                 </div>
             </div>
         `;
     }).join('');
 
-    grid.innerHTML = deckCardsHtml + `
-        <button class="subject-add-tile" type="button" onclick="openNewSubjectInput()">
-            <span>＋</span>
-            <strong>Create New Subject</strong>
-        </button>
-    `;
+    grid.innerHTML = deckCardsHtml;
 }
-
 // =========================================
 // JSON EXPORT & IMPORT (BLOB + FILEREADER)
 // =========================================
@@ -478,14 +473,6 @@ function downloadJson(data, filename) {
 document.getElementById('btn-export-all').addEventListener('click', () => {
     downloadJson({ version: 3, exportedAt: new Date().toISOString(), subjects }, 'flashcards-backup.json');
     showCustomToast('⬇️', 'Decks Exported', 'Saved flashcards-backup.json to your device.', 'toast-success');
-});
-
-document.getElementById('btn-export-subject').addEventListener('click', () => {
-    const subject = getCurrentSubject();
-    if (!subject) return;
-    const slug = subject.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    downloadJson({ version: 3, exportedAt: new Date().toISOString(), subjects: [subject] }, `flashcards-${slug}.json`);
-    showCustomToast('⬇️', 'Subject Exported', `Exported "${subject.name}" as JSON.`, 'toast-success');
 });
 
 document.getElementById('btn-import-json').addEventListener('click', () => importFileInput.click());
@@ -650,8 +637,6 @@ window.openNewSubjectInput = function() {
 };
 
 document.getElementById('btn-add-subject').addEventListener('click', openNewSubjectInput);
-document.getElementById('btn-hero-new-subject').addEventListener('click', openNewSubjectInput);
-document.getElementById('qa-add-subject').addEventListener('click', openNewSubjectInput);
 
 document.getElementById('btn-cancel-subject').addEventListener('click', () => {
     newSubjectForm.classList.add('hidden');
@@ -691,9 +676,7 @@ navDashboardBtn.addEventListener('click', () => navigateTo('dashboard'));
 document.getElementById('btn-back-dashboard').addEventListener('click', () => navigateTo('dashboard'));
 
 document.getElementById('btn-hero-study').addEventListener('click', () => navigateTo('study', getBestSubjectToStudy(), true));
-document.getElementById('qa-study').addEventListener('click', () => navigateTo('study', getBestSubjectToStudy(), true));
-document.getElementById('qa-add-card').addEventListener('click', () => navigateTo('add', currentSubjectId, false));
-document.getElementById('qa-view-cards').addEventListener('click', () => navigateTo('view', currentSubjectId, false));
+
 
 document.getElementById('tab-study').addEventListener('click', () => navigateTo('study', currentSubjectId, false));
 document.getElementById('tab-add').addEventListener('click', () => navigateTo('add', currentSubjectId, false));
