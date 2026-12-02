@@ -1,6 +1,7 @@
 const STORAGE_KEY = 'flashcards_subjects_v3';
 const STREAK_KEY = 'flashcards_streak_v1';
 const THEME_KEY = 'flashcards_theme_v1';
+const LAST_SUBJECT_KEY = 'flashcards_last_subject_v1';
 
 const defaultSubjects = [
     {
@@ -34,7 +35,10 @@ subjects.forEach((s, idx) => {
     }
 });
 
-let currentSubjectId = subjects[0]?.id || null;
+const savedSubjectId = localStorage.getItem(LAST_SUBJECT_KEY);
+let currentSubjectId = subjects.some(s => s.id === savedSubjectId)
+    ? savedSubjectId
+    : (subjects[0]?.id || null);
 let currentView = 'dashboard'; // 'dashboard' | 'study' | 'add' | 'view'
 let activeCards = [];
 let currentIndex = 0;
@@ -60,6 +64,9 @@ function getCurrentSubject() {
 
 function saveSubjects() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(subjects));
+    if (currentSubjectId) {
+        localStorage.setItem(LAST_SUBJECT_KEY, currentSubjectId);
+    }
 }
 
 function escapeHtml(str) {
@@ -283,6 +290,16 @@ document.getElementById('btn-timer-reset').addEventListener('click', () => {
     pauseTimer();
     timerSeconds = timerMode === 'pomodoro' ? POMODORO_DURATION : 0;
     updateTimerDisplay();
+
+});
+
+const showStopwatchBtn = document.getElementById('btn-show-stopwatch');
+const stopwatchPanelEl = document.getElementById('stopwatch-panel');
+
+showStopwatchBtn?.addEventListener('click', () => {
+    const isHidden = stopwatchPanelEl.classList.toggle('hidden');
+    showStopwatchBtn.setAttribute('aria-expanded', String(!isHidden));
+    showStopwatchBtn.classList.toggle('active', !isHidden);
 });
 
 // =========================================
@@ -344,8 +361,8 @@ function navigateTo(view, subjectId = currentSubjectId, shouldShuffle = false) {
         shuffleCards();
     }
 
-    if (view === 'study') {
-        startTimer();
+    if (view !== 'study') {
+        pauseTimer();
     }
 
     if (isMobileViewport()) {
@@ -415,6 +432,8 @@ function renderDashboard() {
     const overallPct = totalCards ? Math.round((masteredCards / totalCards) * 100) : 0;
 
     document.getElementById('hero-greeting').textContent = getGreeting();
+    const resumeSub = subjects.find(s => s.id === getResumeSubjectId());
+    document.getElementById('btn-hero-study').textContent = resumeSub ? `▶ Resume: ${resumeSub.name}` : '▶ Resume Studying';
     document.getElementById('hero-subtitle').textContent = dueCards > 0
         ? `You have ${dueCards} card${dueCards === 1 ? '' : 's'} due across ${totalSubjects} subject${totalSubjects === 1 ? '' : 's'}.`
         : "All decks are 100% mastered! Add new cards or reset a deck to keep sharp.";
@@ -714,7 +733,9 @@ newSubjectForm.addEventListener('submit', (e) => {
 });
 
 // Dashboard, Topbar & Keyboard-Accessible Brand Home
-function getBestSubjectToStudy() {
+function getResumeSubjectId() {
+    const active = subjects.find(s => s.id === currentSubjectId);
+    if (active) return active.id;
     const withDue = subjects.find(s => s.cards.some(c => c.level < 3));
     return (withDue || subjects[0])?.id;
 }
@@ -731,7 +752,9 @@ brandHomeEl.addEventListener('keydown', (e) => {
 navDashboardBtn.addEventListener('click', () => navigateTo('dashboard'));
 document.getElementById('btn-back-dashboard').addEventListener('click', () => navigateTo('dashboard'));
 
-document.getElementById('btn-hero-study').addEventListener('click', () => navigateTo('study', getBestSubjectToStudy(), true));
+document.getElementById('btn-hero-study').addEventListener('click', () => {
+    navigateTo('study', getResumeSubjectId(), false);
+});
 
 
 document.getElementById('tab-study').addEventListener('click', () => navigateTo('study', currentSubjectId, false));

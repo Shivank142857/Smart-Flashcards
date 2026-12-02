@@ -163,14 +163,6 @@
                         <strong id="streak-count">0</strong>
                         <span>-Day Streak</span>
                     </div>
-
-                    <!-- Stopwatch / 25m Pomodoro Timer -->
-                    <div class="top-pill timer-pill" aria-label="Study session timer">
-                        <button id="btn-timer-mode" class="timer-mode-btn" type="button" title="Switch between Stopwatch and 25m Pomodoro">⏱️ Stopwatch</button>
-                        <strong id="timer-display">00:00</strong>
-                        <button id="btn-timer-toggle" class="timer-ctrl-btn" type="button" title="Start / Pause timer" aria-label="Start or pause timer">▶</button>
-                        <button id="btn-timer-reset" class="timer-ctrl-btn" type="button" title="Reset timer" aria-label="Reset timer">↺</button>
-                    </div>
                 </div>
             </div>
 
@@ -282,7 +274,16 @@
                                 <kbd class="kbd-inline">Ctrl+Z</kbd> Undo
                             </p>
                         </div>
-                        <button id="btn-undo-grade" class="btn-undo hidden" type="button" title="Undo last rating (Ctrl+Z)">↩ Undo</button>
+                        <div class="study-header-tools">
+                            <button id="btn-show-stopwatch" class="btn-stopwatch-toggle" type="button" aria-expanded="false">⏱️ Stopwatch</button>
+                            <div id="stopwatch-panel" class="top-pill timer-pill hidden" aria-label="Study session timer">
+                                <button id="btn-timer-mode" class="timer-mode-btn" type="button" title="Switch between Stopwatch and 25m Pomodoro">⏱️ Stopwatch</button>
+                                <strong id="timer-display">00:00</strong>
+                                <button id="btn-timer-toggle" class="timer-ctrl-btn" type="button" title="Start / Pause timer" aria-label="Start or pause timer">▶</button>
+                                <button id="btn-timer-reset" class="timer-ctrl-btn" type="button" title="Reset timer" aria-label="Reset timer">↺</button>
+                            </div>
+                            <button id="btn-undo-grade" class="btn-undo hidden" type="button" title="Undo last rating (Ctrl+Z)">↩ Undo</button>
+                        </div>
                     </div>
 
                     <div class="progress-container">

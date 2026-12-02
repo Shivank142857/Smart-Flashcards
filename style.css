@@ -1652,3 +1652,29 @@ body.hide-kbd-hints .kbd-inline {
     .theme-picker-grid { grid-template-columns: repeat(3, 1fr); }
     .settings-two-col  { grid-template-columns: 1fr; }
 }
+
+/* Study Session Stopwatch Toggle */
+.study-header-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.btn-stopwatch-toggle {
+    background-color: var(--bg-card);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-strong);
+    padding: 8px 13px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.btn-stopwatch-toggle:hover,
+.btn-stopwatch-toggle.active {
+    border-color: #3b82f6;
+    color: #3b82f6;
+}
