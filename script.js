@@ -1067,11 +1067,6 @@ function renderAllCardsList() {
     }).join('');
 }
 
-// Launch App
-renderStreak();
-updateTimerDisplay();
-navigateTo('dashboard', currentSubjectId, false);
-
 // =========================================
 // PDF TO FLASHCARDS GENERATOR MODULE 
 // Supports OpenAI (sk-), Gemini (AIza), & Groq (gsk_)
@@ -1108,8 +1103,7 @@ navigateTo('dashboard', currentSubjectId, false);
     function detectProvider(key) {
         if (!key) return null;
         if (key.startsWith('sk-')) return { id: 'openai', label: 'OpenAI (GPT-4o-mini)' };
-        if (key.startsWith('AIza') || key.startsWith('AQ.')) return { id: 'gemini', label: 'Gemini 2.5 Flash' };
-        if (key.startsWith('gsk_')) return { id: 'groq', label: 'Groq (Llama 3.1)' };
+        if (key.startsWith('AIza') || key.startsWith('AQ.')) return { id: 'gemini', label: 'Gemini 3.5 Flash-Lite' };        if (key.startsWith('gsk_')) return { id: 'groq', label: 'Groq (Llama 3.1)' };
         return { id: 'openai', label: 'OpenAI-Compatible API' };
     }
 
@@ -1283,7 +1277,7 @@ navigateTo('dashboard', currentSubjectId, false);
 
     // 2B. Google Gemini API Request
     async function generateWithGemini(text, apiKey) {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
         const prompt = `Extract 6 to 10 concise study flashcards from the following notes. Return ONLY a JSON array of objects with "question" and "answer" string keys.\n\nNOTES:\n${text.slice(0, 12000)}`;
 
         const res = await fetch(endpoint, {
@@ -1434,3 +1428,75 @@ navigateTo('dashboard', currentSubjectId, false);
         showCustomToast('📄', 'PDF Cards Added!', `Added ${chosenIndices.length} card(s) to "${targetSubject.name}".`, 'toast-success');
     });
 })();
+
+// =========================================
+// INTERACTIVE 3D TILT, GRADE FLASH & MICRO-SOUNDS
+// =========================================
+(function initInteractivePolish() {
+    const wrapper = document.querySelector('.card-wrapper');
+    const card = document.getElementById('flashcard');
+    const correctBtn = document.getElementById('btn-correct');
+    const wrongBtn = document.getElementById('btn-wrong');
+    if (!wrapper || !card) return;
+
+    // 1. Subtle 3D Mouse-Follow Tilt on Card Wrapper
+    wrapper.addEventListener('mousemove', (e) => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const rect = wrapper.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width - 0.5;
+        const y = (e.clientY - rect.top) / rect.height - 0.5;
+        wrapper.style.transform = `translateY(-6px) rotateX(${(-y * 8).toFixed(2)}deg) rotateY(${(x * 8).toFixed(2)}deg)`;
+    });
+
+    wrapper.addEventListener('mouseleave', () => {
+        wrapper.style.transform = '';
+    });
+
+    // 2. Synthesized Web Audio Micro-Sounds (No MP3 files needed)
+    let audioCtx = null;
+    function playTone(freq, duration = 0.08, type = 'sine', volume = 0.05) {
+        try {
+            audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        } catch {
+            // Silently ignore if browser blocks autoplay audio
+        }
+    }
+
+    card.addEventListener('click', () => playTone(420, 0.06, 'triangle', 0.04));
+
+    // 3. Visual Glow / Shake + Chime on Grading
+    function triggerGradeFeedback(isCorrect) {
+        const cls = isCorrect ? 'grade-flash-correct' : 'grade-flash-wrong';
+        wrapper.classList.remove('grade-flash-correct', 'grade-flash-wrong');
+        void wrapper.offsetWidth; // restart animation
+        wrapper.classList.add(cls);
+        setTimeout(() => wrapper.classList.remove(cls), 340);
+
+        if (isCorrect) {
+            playTone(587, 0.09, 'sine', 0.05);
+            setTimeout(() => playTone(880, 0.12, 'sine', 0.05), 70);
+        } else {
+            playTone(260, 0.12, 'triangle', 0.05);
+        }
+    }
+
+    correctBtn?.addEventListener('click', () => triggerGradeFeedback(true));
+    wrongBtn?.addEventListener('click', () => triggerGradeFeedback(false));
+})();
+
+
+
+// Launch App
+renderStreak();
+updateTimerDisplay();
+navigateTo('dashboard', currentSubjectId, false);
