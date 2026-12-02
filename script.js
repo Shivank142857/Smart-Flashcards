@@ -1712,14 +1712,11 @@ function renderAllCardsList() {
 // FIREBASE AUTH & PER-USER CLOUD SYNC
 // =========================================
 (function initCloudAuth() {
-    const firebaseConfig = {
-        apiKey: "AIzaSyAngcJaNr3wlbRFCsjc2eeu2YDfezXrL7E",
-        authDomain: "active-recall-studio.firebaseapp.com",
-        projectId: "active-recall-studio",
-        storageBucket: "active-recall-studio.firebasestorage.app",
-        messagingSenderId: "638183493537",
-        appId: "1:638183493537:web:56901af22169053fdac5e0"
-    };
+    const firebaseConfig = window.APP_CONFIG?.firebase;
+    if (!firebaseConfig || !firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith('YOUR_')) {
+        console.warn('Missing Firebase config. Create config.local.js from config.example.js.');
+        return;
+    }
 
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
