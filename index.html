@@ -17,6 +17,7 @@
             </div>
 
             <form id="auth-form" class="auth-form">
+                <input type="text" id="auth-username" class="hidden" placeholder="Username (e.g., alex_dev)" maxlength="24" autocomplete="username" />
                 <input type="email" id="auth-email" placeholder="Email address" required autocomplete="email" />
                 <input type="password" id="auth-password" placeholder="Password (min 6 chars)" minlength="6" required autocomplete="current-password" />
                 <p id="auth-error" class="auth-error hidden"></p>
@@ -632,7 +633,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="script.js"></script>
     
     <!-- PDF.js CDN (UMD build for zero-bundler browser usage) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>

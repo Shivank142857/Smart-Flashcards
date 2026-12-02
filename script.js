@@ -1728,6 +1728,7 @@ function renderAllCardsList() {
 
     const overlayEl = document.getElementById('auth-overlay');
     const formEl = document.getElementById('auth-form');
+    const usernameEl = document.getElementById('auth-username');
     const emailEl = document.getElementById('auth-email');
     const passEl = document.getElementById('auth-password');
     const errorEl = document.getElementById('auth-error');
@@ -1739,8 +1740,17 @@ function renderAllCardsList() {
 
     let isSignUp = false;
 
+    function formatDisplayUsername(rawName, email) {
+        const cleaned = (rawName || '').trim();
+        if (cleaned) return cleaned.startsWith('@') ? cleaned : `@${cleaned}`;
+        const handle = (email || 'student').split('@')[0].replace(/[^a-zA-Z0-9._-]/g, '');
+        return `@${handle || 'student'}`;
+    }
+
     toggleBtn.addEventListener('click', () => {
         isSignUp = !isSignUp;
+        usernameEl.classList.toggle('hidden', !isSignUp);
+        usernameEl.required = isSignUp;
         submitBtn.textContent = isSignUp ? 'Create Account' : 'Sign In';
         switchTextEl.textContent = isSignUp ? 'Already have an account?' : "Don't have an account?";
         toggleBtn.textContent = isSignUp ? 'Sign In' : 'Create Account';
@@ -1751,11 +1761,16 @@ function renderAllCardsList() {
         e.preventDefault();
         errorEl.classList.add('hidden');
         submitBtn.disabled = true;
+
         try {
+            const email = emailEl.value.trim();
+            const password = passEl.value;
             if (isSignUp) {
-                await auth.createUserWithEmailAndPassword(emailEl.value.trim(), passEl.value);
+                const chosenUsername = formatDisplayUsername(usernameEl.value, email);
+                localStorage.setItem('flashcards_pending_username_v1', chosenUsername);
+                await auth.createUserWithEmailAndPassword(email, password);
             } else {
-                await auth.signInWithEmailAndPassword(emailEl.value.trim(), passEl.value);
+                await auth.signInWithEmailAndPassword(email, password);
             }
         } catch (err) {
             errorEl.textContent = err.message.replace('Firebase: ', '');
@@ -1767,7 +1782,6 @@ function renderAllCardsList() {
 
     document.getElementById('btn-logout').addEventListener('click', () => auth.signOut());
 
-    // Runs automatically on login, signup, logout, and page refresh
     auth.onAuthStateChanged(async (user) => {
         window.currentUser = user;
         if (!user) {
@@ -1778,24 +1792,32 @@ function renderAllCardsList() {
 
         overlayEl.classList.add('hidden');
         userPillEl.classList.remove('hidden');
-        userEmailLabel.textContent = user.email;
 
-        // Load this specific user's decks from Firestore
         const docRef = window.db.collection('users').doc(user.uid);
         const snap = await docRef.get();
+        const pendingUsername = localStorage.getItem('flashcards_pending_username_v1');
+
+        let displayUsername;
+        if (snap.exists && snap.data().username) {
+            displayUsername = snap.data().username;
+        } else {
+            displayUsername = formatDisplayUsername(pendingUsername, user.email);
+            await docRef.set({ username: displayUsername }, { merge: true });
+        }
+        localStorage.removeItem('flashcards_pending_username_v1');
+        userEmailLabel.textContent = displayUsername;
+
         if (snap.exists && Array.isArray(snap.data().subjects)) {
             subjects = snap.data().subjects;
         } else {
             subjects = structuredClone(defaultSubjects);
-            await docRef.set({ subjects, updatedAt: Date.now() });
+            await docRef.set({ subjects, updatedAt: Date.now() }, { merge: true });
         }
 
         currentSubjectId = subjects[0]?.id || null;
         navigateTo('dashboard', currentSubjectId, false);
     });
 })();
-
-
 
 // Launch App
 renderStreak();
