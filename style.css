@@ -1312,3 +1312,343 @@ body.dark-mode {
     background: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(196, 181, 253, 0.24));
     border-color: rgba(255, 255, 255, 0.38);
 }
+
+/* =========================================
+   SETTINGS BUTTON, MODAL & PERSONALIZATION
+   ========================================= */
+:root {
+    --accent-primary: #2563eb;
+    --accent-secondary: #4f46e5;
+    --hero-grad: linear-gradient(125deg, #1e3a8a, #4f46e5, #7c3aed, #0284c7);
+    --flip-duration: 0.6s;
+}
+
+/* Sidebar Settings Button */
+.sidebar-settings-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 10px;
+    background-color: rgba(59, 130, 246, 0.12);
+    color: #e2e8f0;
+    border: 1px solid rgba(59, 130, 246, 0.28);
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.sidebar-settings-btn svg {
+    transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sidebar-settings-btn:hover {
+    background-color: rgba(59, 130, 246, 0.24);
+    border-color: rgba(96, 165, 250, 0.55);
+    color: #ffffff;
+}
+
+.sidebar-settings-btn:hover svg {
+    transform: rotate(90deg);
+}
+
+/* Settings Modal Controls */
+.settings-modal {
+    max-width: 560px;
+}
+
+.settings-body {
+    gap: 18px;
+}
+
+.setting-group {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.setting-label-row strong {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.setting-label-row span {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.segmented-control {
+    display: flex;
+    gap: 6px;
+    background-color: var(--bg-muted);
+    padding: 4px;
+    border-radius: 10px;
+}
+
+.seg-btn {
+    flex: 1;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.seg-btn.active {
+    background-color: var(--bg-card);
+    color: var(--accent-primary);
+    box-shadow: 0 2px 6px var(--card-shadow);
+}
+
+.theme-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+}
+
+.theme-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 6px;
+    border-radius: 11px;
+    border: 1.5px solid var(--border-color);
+    background-color: var(--bg-subtle);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.theme-chip:hover {
+    border-color: var(--accent-primary);
+    transform: translateY(-2px);
+}
+
+.theme-chip.active {
+    border-color: var(--accent-primary);
+    background-color: var(--bg-card);
+    color: var(--text-main);
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.22);
+}
+
+.chip-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+}
+
+.card-style-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+}
+
+.style-tile {
+    padding: 11px 13px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border-color);
+    background-color: var(--bg-subtle);
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.style-tile strong {
+    display: block;
+    font-size: 13px;
+    color: var(--text-main);
+    margin-bottom: 2px;
+}
+
+.style-tile span {
+    font-size: 11.5px;
+    color: var(--text-muted);
+}
+
+.style-tile:hover {
+    border-color: var(--accent-primary);
+}
+
+.style-tile.active {
+    border-color: var(--accent-primary);
+    background-color: var(--bg-card);
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+}
+
+.settings-two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.setting-toggles {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border-color);
+}
+
+.toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+}
+
+.toggle-row strong {
+    display: block;
+    font-size: 13px;
+    color: var(--text-main);
+}
+
+.toggle-row span {
+    font-size: 11.5px;
+    color: var(--text-muted);
+}
+
+.toggle-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent-primary);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.settings-footer {
+    justify-content: space-between;
+}
+
+/* =========================================
+   COLOR THEME PALETTES (body[data-theme])
+   ========================================= */
+body[data-theme="sunset"] {
+    --accent-primary: #ea580c;
+    --accent-secondary: #e11d48;
+    --hero-grad: linear-gradient(125deg, #9a3412, #ea580c, #e11d48, #db2777);
+}
+
+body[data-theme="forest"] {
+    --accent-primary: #059669;
+    --accent-secondary: #0d9488;
+    --hero-grad: linear-gradient(125deg, #064e3b, #059669, #0d9488, #0284c7);
+}
+
+body[data-theme="berry"] {
+    --accent-primary: #9333ea;
+    --accent-secondary: #ec4899;
+    --hero-grad: linear-gradient(125deg, #4c1d95, #9333ea, #c026d3, #ec4899);
+}
+
+body[data-theme="cyber"] {
+    --accent-primary: #0891b2;
+    --accent-secondary: #2563eb;
+    --hero-grad: linear-gradient(125deg, #0f172a, #0e7490, #0284c7, #4f46e5);
+}
+
+/* Apply Active Theme Variables */
+.dashboard-hero {
+    background: var(--hero-grad);
+    background-size: 240% 240%;
+}
+
+.btn-submit,
+.btn-reset,
+.btn-deck-study,
+.btn-inline-save,
+.filter-pill.active,
+.mode-tab.active {
+    background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+    border-color: var(--accent-primary);
+    color: #ffffff;
+}
+
+/* =========================================
+   FLASHCARD VISUAL STYLES (body[data-card-style])
+   ========================================= */
+.flashcard {
+    transition: transform var(--flip-duration) cubic-bezier(0.4, 0.2, 0.2, 1);
+}
+
+/* Style 2: Physical Ruled Index Card */
+body[data-card-style="index"] .card-front {
+    background-color: #fffef5;
+    color: #1e293b;
+    background-image:
+        linear-gradient(180deg, transparent 58px, rgba(239, 68, 68, 0.35) 58px, rgba(239, 68, 68, 0.35) 60px, transparent 60px),
+        repeating-linear-gradient(180deg, transparent, transparent 27px, rgba(59, 130, 246, 0.16) 28px);
+    border: 1.5px solid #e2e8f0;
+}
+
+body.dark-mode[data-card-style="index"] .card-front {
+    background-color: #1c2434;
+    color: #f8fafc;
+    background-image:
+        linear-gradient(180deg, transparent 58px, rgba(244, 63, 94, 0.45) 58px, rgba(244, 63, 94, 0.45) 60px, transparent 60px),
+        repeating-linear-gradient(180deg, transparent, transparent 27px, rgba(148, 163, 184, 0.14) 28px);
+}
+
+/* Style 3: Frosted Glassmorphism */
+body[data-card-style="glass"] .card-front {
+    background: rgba(255, 255, 255, 0.62);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1.5px solid rgba(255, 255, 255, 0.75);
+    box-shadow: 0 18px 36px -10px rgba(37, 99, 235, 0.16);
+}
+
+body.dark-mode[data-card-style="glass"] .card-front {
+    background: rgba(30, 41, 59, 0.58);
+    border: 1.5px solid rgba(148, 163, 184, 0.24);
+}
+
+/* Style 4: Vibrant Theme Gradient */
+body[data-card-style="vibrant"] .card-front {
+    background: var(--hero-grad);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+body[data-card-style="vibrant"] .card-front .card-label,
+body[data-card-style="vibrant"] .card-front .hint {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+body[data-card-style="vibrant"] .card-back {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+}
+
+/* =========================================
+   TEXT SIZE, FLIP SPEED & KEYBOARD HINTS TOGGLE
+   ========================================= */
+body[data-font-size="small"] .card-face h2  { font-size: 18px; }
+body[data-font-size="medium"] .card-face h2 { font-size: 22px; }
+body[data-font-size="large"] .card-face h2  { font-size: 26px; }
+
+body[data-flip-speed="fast"]   { --flip-duration: 0.3s; }
+body[data-flip-speed="normal"] { --flip-duration: 0.6s; }
+body[data-flip-speed="slow"]   { --flip-duration: 0.95s; }
+
+body.hide-kbd-hints .kbd-hint,
+body.hide-kbd-hints .kbd-inline {
+    display: none !important;
+}
+
+@media (max-width: 560px) {
+    .theme-picker-grid { grid-template-columns: repeat(3, 1fr); }
+    .settings-two-col  { grid-template-columns: 1fr; }
+}

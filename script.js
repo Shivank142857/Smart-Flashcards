@@ -1511,6 +1511,7 @@ function renderAllCardsList() {
     // 2. Synthesized Web Audio Micro-Sounds (No MP3 files needed)
     let audioCtx = null;
     function playTone(freq, duration = 0.08, type = 'sine', volume = 0.05) {
+        if (window.flashcardsSoundEnabled === false) return;
         try {
             audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
             const osc = audioCtx.createOscillator();
@@ -1548,6 +1549,135 @@ function renderAllCardsList() {
 
     correctBtn?.addEventListener('click', () => triggerGradeFeedback(true));
     wrongBtn?.addEventListener('click', () => triggerGradeFeedback(false));
+})();
+
+// =========================================
+// SETTINGS & PERSONALIZATION MODULE
+// =========================================
+(function initSettings() {
+    const SETTINGS_KEY = 'flashcards_settings_v1';
+    const modalEl = document.getElementById('settings-modal');
+    const openBtn = document.getElementById('btn-open-settings');
+    if (!modalEl || !openBtn) return;
+
+    const kbdToggleEl = document.getElementById('toggle-kbd-hints');
+    const soundToggleEl = document.getElementById('toggle-sound-fx');
+
+    const defaultSettings = {
+        mode: localStorage.getItem('flashcards_theme_v1') || 'light',
+        theme: 'ocean',
+        cardStyle: 'classic',
+        fontSize: 'medium',
+        flipSpeed: 'normal',
+        showKbdHints: true,
+        soundEnabled: true
+    };
+
+    let settings = {
+        ...defaultSettings,
+        ...(JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {})
+    };
+
+    // Keep mode synced if the user already toggled Dark Mode from the top bar
+    settings.mode = document.body.classList.contains('dark-mode') ? 'dark' : 'light';
+
+    function saveSettings() {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    }
+
+    function applyAllSettings() {
+        // 1. Light / Dark Mode (reuse existing applyTheme if available)
+        if (typeof applyTheme === 'function') {
+            applyTheme(settings.mode);
+        } else {
+            document.body.classList.toggle('dark-mode', settings.mode === 'dark');
+            localStorage.setItem('flashcards_theme_v1', settings.mode);
+        }
+
+        // 2. Theme, Card Style, Font Size, Flip Speed
+        document.body.dataset.theme = settings.theme;
+        document.body.dataset.cardStyle = settings.cardStyle;
+        document.body.dataset.fontSize = settings.fontSize;
+        document.body.dataset.flipSpeed = settings.flipSpeed;
+
+        // 3. Keyboard Hints & Sound Flag
+        document.body.classList.toggle('hide-kbd-hints', !settings.showKbdHints);
+        window.flashcardsSoundEnabled = settings.soundEnabled;
+
+        // 4. Sync Active UI States Inside Modal
+        modalEl.querySelectorAll('[data-setting]').forEach(btn => {
+            const key = btn.dataset.setting;
+            btn.classList.toggle('active', settings[key] === btn.dataset.value);
+        });
+        kbdToggleEl.checked = settings.showKbdHints;
+        soundToggleEl.checked = settings.soundEnabled;
+    }
+
+    function openSettings() {
+        // Refresh Light/Dark state in case top-bar toggle was clicked
+        settings.mode = document.body.classList.contains('dark-mode') ? 'dark' : 'light';
+        applyAllSettings();
+        modalEl.classList.remove('hidden');
+        if (typeof isMobileViewport === 'function' && isMobileViewport() && typeof closeMobileDrawer === 'function') {
+            closeMobileDrawer();
+        }
+    }
+
+    function closeSettings() {
+        modalEl.classList.add('hidden');
+    }
+
+    openBtn.addEventListener('click', openSettings);
+    document.getElementById('btn-close-settings').addEventListener('click', closeSettings);
+    document.getElementById('btn-settings-done').addEventListener('click', closeSettings);
+    modalEl.addEventListener('click', (e) => {
+        if (e.target === modalEl) closeSettings();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modalEl.classList.contains('hidden')) closeSettings();
+    });
+
+    // Button group clicks (mode, theme, cardStyle, fontSize, flipSpeed)
+    modalEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-setting]');
+        if (!btn) return;
+        settings[btn.dataset.setting] = btn.dataset.value;
+        saveSettings();
+        applyAllSettings();
+    });
+
+    // Checkbox toggles
+    kbdToggleEl.addEventListener('change', () => {
+        settings.showKbdHints = kbdToggleEl.checked;
+        saveSettings();
+        applyAllSettings();
+    });
+
+    soundToggleEl.addEventListener('change', () => {
+        settings.soundEnabled = soundToggleEl.checked;
+        saveSettings();
+        applyAllSettings();
+    });
+
+    // Reset Defaults
+    document.getElementById('btn-settings-reset').addEventListener('click', () => {
+        settings = { ...defaultSettings, mode: 'light' };
+        saveSettings();
+        applyAllSettings();
+        if (typeof showCustomToast === 'function') {
+            showCustomToast('⚙️', 'Settings Reset', 'Restored default theme and card appearance.', 'toast-encourage');
+        }
+    });
+
+    // Keep top-bar dark mode button in sync with settings storage
+    document.getElementById('btn-theme-toggle')?.addEventListener('click', () => {
+        setTimeout(() => {
+            settings.mode = document.body.classList.contains('dark-mode') ? 'dark' : 'light';
+            saveSettings();
+        }, 0);
+    });
+
+    applyAllSettings();
 })();
 
 

@@ -118,6 +118,14 @@
                     </div>
                 </div>
 
+                <button id="btn-open-settings" class="sidebar-settings-btn" type="button">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                    <span>Settings</span>
+                </button>
+
                 <button id="sidebar-reset-btn" class="sidebar-reset-btn" type="button">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="1 4 1 10 7 10"></polyline>
@@ -460,6 +468,135 @@
             <div class="pdf-modal-footer">
                 <button id="btn-pdf-cancel" class="btn-inline-cancel" type="button">Cancel</button>
                 <button id="btn-pdf-import-selected" class="btn-inline-save" type="button" disabled>＋ Add Selected Cards</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================
+         SETTINGS & PERSONALIZATION MODAL
+         ========================================= -->
+    <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+        <div class="pdf-modal settings-modal">
+            <div class="pdf-modal-header">
+                <div>
+                    <h3 id="settings-modal-title">⚙️ Personalization &amp; Settings</h3>
+                    <p class="subtitle">Customize colors, card appearance, and study preferences.</p>
+                </div>
+                <button id="btn-close-settings" class="btn-modal-close" type="button" aria-label="Close settings">✕</button>
+            </div>
+
+            <div class="pdf-modal-body settings-body">
+                <!-- 1. Light / Dark Mode -->
+                <div class="setting-group">
+                    <div class="setting-label-row">
+                        <strong>Appearance Mode</strong>
+                        <span>Switch between light and dark workspace</span>
+                    </div>
+                    <div class="segmented-control" role="group" aria-label="Appearance Mode">
+                        <button type="button" class="seg-btn" data-setting="mode" data-value="light">☀️ Light</button>
+                        <button type="button" class="seg-btn" data-setting="mode" data-value="dark">🌙 Dark</button>
+                    </div>
+                </div>
+
+                <!-- 2. Accent Theme Palette -->
+                <div class="setting-group">
+                    <div class="setting-label-row">
+                        <strong>Color Theme</strong>
+                        <span>Changes hero banner, active tabs &amp; accent glow</span>
+                    </div>
+                    <div class="theme-picker-grid">
+                        <button type="button" class="theme-chip" data-setting="theme" data-value="ocean">
+                            <span class="chip-dot" style="background: linear-gradient(135deg,#2563eb,#6366f1);"></span>Ocean
+                        </button>
+                        <button type="button" class="theme-chip" data-setting="theme" data-value="sunset">
+                            <span class="chip-dot" style="background: linear-gradient(135deg,#f97316,#e11d48);"></span>Sunset
+                        </button>
+                        <button type="button" class="theme-chip" data-setting="theme" data-value="forest">
+                            <span class="chip-dot" style="background: linear-gradient(135deg,#059669,#0d9488);"></span>Forest
+                        </button>
+                        <button type="button" class="theme-chip" data-setting="theme" data-value="berry">
+                            <span class="chip-dot" style="background: linear-gradient(135deg,#9333ea,#ec4899);"></span>Berry
+                        </button>
+                        <button type="button" class="theme-chip" data-setting="theme" data-value="cyber">
+                            <span class="chip-dot" style="background: linear-gradient(135deg,#06b6d4,#3b82f6);"></span>Cyber
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3. Flashcard Look / Style -->
+                <div class="setting-group">
+                    <div class="setting-label-row">
+                        <strong>Flashcard Style</strong>
+                        <span>Choose how your study cards look</span>
+                    </div>
+                    <div class="card-style-grid">
+                        <button type="button" class="style-tile" data-setting="cardStyle" data-value="classic">
+                            <strong>Classic</strong>
+                            <span>Clean &amp; crisp</span>
+                        </button>
+                        <button type="button" class="style-tile" data-setting="cardStyle" data-value="index">
+                            <strong>Index Card</strong>
+                            <span>Ruled paper lines</span>
+                        </button>
+                        <button type="button" class="style-tile" data-setting="cardStyle" data-value="glass">
+                            <strong>Glass</strong>
+                            <span>Frosted translucent</span>
+                        </button>
+                        <button type="button" class="style-tile" data-setting="cardStyle" data-value="vibrant">
+                            <strong>Vibrant</strong>
+                            <span>Full theme gradient</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4. Text Size & Flip Speed -->
+                <div class="settings-two-col">
+                    <div class="setting-group">
+                        <div class="setting-label-row">
+                            <strong>Card Text Size</strong>
+                        </div>
+                        <div class="segmented-control" role="group" aria-label="Card Text Size">
+                            <button type="button" class="seg-btn" data-setting="fontSize" data-value="small">Small</button>
+                            <button type="button" class="seg-btn" data-setting="fontSize" data-value="medium">Normal</button>
+                            <button type="button" class="seg-btn" data-setting="fontSize" data-value="large">Large</button>
+                        </div>
+                    </div>
+
+                    <div class="setting-group">
+                        <div class="setting-label-row">
+                            <strong>Flip Speed</strong>
+                        </div>
+                        <div class="segmented-control" role="group" aria-label="Flip Speed">
+                            <button type="button" class="seg-btn" data-setting="flipSpeed" data-value="fast">Fast</button>
+                            <button type="button" class="seg-btn" data-setting="flipSpeed" data-value="normal">Smooth</button>
+                            <button type="button" class="seg-btn" data-setting="flipSpeed" data-value="slow">Slow</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. Extra Toggles -->
+                <div class="setting-toggles">
+                    <label class="toggle-row">
+                        <div>
+                            <strong>Show Keyboard Shortcut Hints</strong>
+                            <span>Display Space, 1/←, and 2/→ badges in Study Mode</span>
+                        </div>
+                        <input type="checkbox" id="toggle-kbd-hints" checked />
+                    </label>
+
+                    <label class="toggle-row">
+                        <div>
+                            <strong>Study Sound Effects</strong>
+                            <span>Play subtle audio chimes on card flip &amp; rating</span>
+                        </div>
+                        <input type="checkbox" id="toggle-sound-fx" checked />
+                    </label>
+                </div>
+            </div>
+
+            <div class="pdf-modal-footer settings-footer">
+                <button id="btn-settings-reset" class="btn-inline-cancel" type="button">Reset Defaults</button>
+                <button id="btn-settings-done" class="btn-inline-save" type="button">Done</button>
             </div>
         </div>
     </div>
