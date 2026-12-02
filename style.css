@@ -838,3 +838,287 @@ body.dark-mode .btn-deck-add { color: #34d399; }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* =========================================
+   PDF TO FLASHCARDS MODAL (Person B)
+   ========================================= */
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(4px);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: fadeIn 0.2s ease;
+}
+
+.pdf-modal {
+    width: 100%;
+    max-width: 660px;
+    max-height: 88vh;
+    background-color: var(--bg-card);
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pdf-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.pdf-modal-header h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 3px;
+}
+
+.btn-modal-close {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    color: var(--text-muted);
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+}
+
+.btn-modal-close:hover {
+    color: #ef4444;
+    border-color: #ef4444;
+}
+
+.pdf-modal-body {
+    padding: 20px 24px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.pdf-dropzone {
+    border: 2px dashed var(--border-strong);
+    border-radius: 14px;
+    padding: 26px 18px;
+    text-align: center;
+    background-color: var(--bg-subtle);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+}
+
+.pdf-dropzone:hover,
+.pdf-dropzone.drag-over {
+    border-color: #3b82f6;
+    background-color: rgba(59, 130, 246, 0.08);
+}
+
+.dropzone-icon {
+    font-size: 28px;
+}
+
+.pdf-dropzone strong {
+    font-size: 14px;
+    color: var(--text-main);
+}
+
+.dropzone-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.pdf-options-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.pdf-field label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+}
+
+.opt-tag {
+    font-weight: 400;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.pdf-field input,
+.pdf-field select {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background-color: var(--bg-subtle);
+    color: var(--text-main);
+    font-size: 13px;
+}
+
+.pdf-field input:focus,
+.pdf-field select:focus {
+    outline: none;
+    border-color: #2563eb;
+    background-color: var(--bg-card);
+}
+
+.pdf-action-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pdf-action-bar .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.pdf-status {
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    color: #3b82f6;
+}
+
+.pdf-status.status-warn {
+    color: #d97706;
+}
+
+.pdf-status.status-ok {
+    color: #10b981;
+}
+
+.pdf-preview-section {
+    border-top: 1px solid var(--border-color);
+    padding-top: 14px;
+}
+
+.preview-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 13px;
+}
+
+.preview-select-btns {
+    display: flex;
+    gap: 10px;
+}
+
+.btn-link {
+    background: none;
+    border: none;
+    color: #3b82f6;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-link:hover {
+    text-decoration: underline;
+}
+
+.pdf-preview-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 240px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.pdf-preview-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background-color: var(--bg-subtle);
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+}
+
+.pdf-preview-item:hover {
+    border-color: #60a5fa;
+}
+
+.pdf-preview-item input[type="checkbox"] {
+    margin-top: 3px;
+    accent-color: #2563eb;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.pdf-preview-text p {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+    margin-bottom: 3px;
+}
+
+.pdf-preview-text p:last-child {
+    margin-bottom: 0;
+}
+
+.pdf-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 24px;
+    border-top: 1px solid var(--border-color);
+    background-color: var(--bg-subtle);
+}
+
+.pdf-modal-footer button {
+    flex: 0 1 180px;
+}
+
+.pdf-modal-footer button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+    .pdf-options-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+.key-saved-badge {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 11px;
+    border-radius: 8px;
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    background-color: rgba(16, 185, 129, 0.1);
+    color: #10b981;
+    font-size: 12.5px;
+    font-weight: 600;
+}
