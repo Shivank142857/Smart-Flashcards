@@ -1,0 +1,16 @@
+# Local secrets & environment config (never commit real keys)
+config.local.js
+.env
+.env.*
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+
+# Node / build artifacts (only relevant if you add Node/Vite later)
+node_modules/
+dist/
+build/
