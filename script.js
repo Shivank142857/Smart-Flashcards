@@ -131,9 +131,9 @@ const btnWrongEl = document.getElementById('btn-wrong');
 const btnCorrectEl = document.getElementById('btn-correct');
 const btnUndoEl = document.getElementById('btn-undo-grade');
 
-// =========================================
+// =============================
 // DARK MODE TOGGLE (PERSISTED)
-// =========================================
+// =============================
 const themeToggleBtn = document.getElementById('btn-theme-toggle');
 const themeIconEl = document.getElementById('theme-icon');
 const themeLabelEl = document.getElementById('theme-label');
@@ -154,9 +154,9 @@ themeToggleBtn.addEventListener('click', () => {
 
 applyTheme(localStorage.getItem(THEME_KEY) || 'light');
 
-// =========================================
+// =========================================================
 // SIDEBAR FOCUS MODE (DESKTOP) & SLIDE-OVER DRAWER (MOBILE)
-// =========================================
+// =========================================================
 function closeMobileDrawer() {
     appLayoutEl.classList.remove('mobile-drawer-open');
     mobileBackdropEl.classList.add('hidden');
@@ -200,9 +200,9 @@ if (isMobileViewport()) {
     toggleSidebarBtn.setAttribute('aria-expanded', 'false');
 }
 
-// =========================================
+// =================================
 // DAILY STUDY STREAK (LOCALSTORAGE)
-// =========================================
+// =================================
 function getDateKey(offsetDays = 0) {
     const d = new Date();
     d.setDate(d.getDate() + offsetDays);
@@ -234,9 +234,9 @@ function recordStudyActivity() {
     }
 }
 
-// =========================================
+// ==============================
 // STOPWATCH & 25m POMODORO TIMER
-// =========================================
+// ==============================
 const timerDisplayEl = document.getElementById('timer-display');
 const timerToggleBtn = document.getElementById('btn-timer-toggle');
 const timerModeBtn = document.getElementById('btn-timer-mode');
@@ -307,9 +307,9 @@ showStopwatchBtn?.addEventListener('click', () => {
     showStopwatchBtn.classList.toggle('active', !isHidden);
 });
 
-// =========================================
+// ===============================
 // TEXT-TO-SPEECH (WEB SPEECH API)
-// =========================================
+// ===============================
 function stopSpeech() {
     if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
@@ -337,9 +337,9 @@ document.getElementById('btn-speak-back').addEventListener('click', (e) => {
     speakText(aTextEl.textContent);
 });
 
-// =========================================
+// =============================
 // NAVIGATION & VIEW SWITCHING
-// =========================================
+// =============================
 function navigateTo(view, subjectId = currentSubjectId, shouldShuffle = false) {
     stopSpeech();
     const subjectChanged = subjectId && subjectId !== currentSubjectId;
